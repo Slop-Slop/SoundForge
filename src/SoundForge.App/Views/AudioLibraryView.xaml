@@ -1,0 +1,134 @@
+<UserControl x:Class="SoundForge.App.Views.AudioLibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:SoundForge.App.Converters"
+             AllowDrop="True"
+             Background="{DynamicResource WindowBackgroundBrush}"
+             DragOver="OnDragOver"
+             Drop="OnDrop">
+    <UserControl.Resources>
+        <conv:DurationDisplayConverter x:Key="DurationDisplayConverter" />
+        <conv:FileSizeDisplayConverter x:Key="FileSizeDisplayConverter" />
+        <conv:CategoryNameConverter x:Key="CategoryNameConverter" />
+        <DataTemplate x:Key="CategoryFilterTemplate"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+        <DataTemplate x:Key="SoundSetFilterTemplate"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+    </UserControl.Resources>
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,13">
+            <Button DockPanel.Dock="Right" Margin="9,0,0,0" Content="＋  Import audio" AutomationProperties.Name="Import audio" Click="BrowseImport" Style="{StaticResource PrimaryButtonStyle}" />
+            <Button DockPanel.Dock="Right" Margin="0,0,8,0" Content="Refresh library" AutomationProperties.Name="Refresh library" Command="{Binding RefreshLibraryCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+            <TextBox AutomationProperties.Name="Search Audio Library" Height="40" VerticalContentAlignment="Center" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search sound names and original filenames" />
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedTextBrush}" Text="Drop supported files anywhere in this view to import" />
+            <ComboBox AutomationProperties.Name="Filter by category" Width="210" Margin="0,0,8,0" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategoryFilter}" ItemTemplate="{StaticResource CategoryFilterTemplate}" ToolTip="Filter by category" />
+            <ComboBox AutomationProperties.Name="Filter by SoundSet" Width="210" ItemsSource="{Binding SoundSetFilters}" SelectedItem="{Binding SelectedSoundSetFilter}" ItemTemplate="{StaticResource SoundSetFilterTemplate}" ToolTip="Filter by SoundSet" />
+        </DockPanel>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2*" MinWidth="320" /><ColumnDefinition Width="12" /><ColumnDefinition Width="0.9*" MinWidth="275" /></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="13">
+                <DataGrid x:Name="SoundGrid" AutomationProperties.Name="Sound library table" ItemsSource="{Binding Sounds}" SelectedItem="{Binding SelectedSound, Mode=TwoWay}" SelectionChanged="OnSelectionChanged" CanUserSortColumns="True" IsReadOnly="True" RowHeaderWidth="0" Margin="1" AlternationCount="2">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="SOUND" Binding="{Binding DisplayName}" Width="1.3*" MinWidth="88" />
+                        <DataGridTextColumn Header="STATUS" Binding="{Binding AvailabilityError}" Width="1*" MinWidth="58" />
+                        <DataGridTextColumn Header="FMT" Binding="{Binding Format}" Width="48" MinWidth="42" />
+                        <DataGridTextColumn Header="TIME" Binding="{Binding DurationMilliseconds, Converter={StaticResource DurationDisplayConverter}}" Width="52" MinWidth="44" />
+                        <DataGridTextColumn Header="SIZE" Binding="{Binding FileSize, Converter={StaticResource FileSizeDisplayConverter}}" Width="52" MinWidth="44" />
+                        <DataGridTemplateColumn Header="CAT" Width="1*" MinWidth="44">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"><TextBlock.Text><MultiBinding Converter="{StaticResource CategoryNameConverter}"><Binding Path="CategoryId" /><Binding Path="DataContext.CategoryFilters" RelativeSource="{RelativeSource AncestorType=DataGrid}" /></MultiBinding></TextBlock.Text></TextBlock></DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <Border Grid.Column="2" Padding="18" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="13">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource AccentBrush}" FontSize="18" Text="♫" />
+                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Sound details" />
+                        </DockPanel>
+                        <TextBlock Margin="0,4,0,14" Foreground="{StaticResource MutedTextBrush}" Text="Select a library item to edit its settings." TextWrapping="Wrap" />
+
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="DISPLAY NAME" />
+                        <DockPanel Margin="0,5,0,12">
+                            <Button DockPanel.Dock="Right" Margin="7,0,0,0" Content="Save" AutomationProperties.Name="Save sound name" Command="{Binding RenameSelectedCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="9,7" />
+                            <TextBox AutomationProperties.Name="Edit sound name" Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="ORIGINAL FILE" />
+                        <TextBlock Margin="0,4,0,12" Foreground="{StaticResource TextBrush}" Text="{Binding SelectedSound.OriginalFileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedSound.OriginalFileName}" />
+                        <TextBlock Margin="0,0,0,12" Foreground="{StaticResource ErrorBrush}" Text="{Binding SelectedSound.AvailabilityError}" TextWrapping="Wrap" />
+
+                        <Grid Margin="0,0,0,13">
+                            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0"><TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="FORMAT" /><TextBlock Margin="0,4,0,0" Text="{Binding SelectedSound.Format, TargetNullValue=—}" /></StackPanel>
+                            <StackPanel Grid.Column="1"><TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="DURATION" /><TextBlock Margin="0,4,0,0" Text="{Binding SelectedSound.DurationMilliseconds, Converter={StaticResource DurationDisplayConverter}}" /></StackPanel>
+                        </Grid>
+                        <StackPanel Margin="0,0,0,13"><TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="FILE SIZE" /><TextBlock Margin="0,4,0,0" Text="{Binding SelectedSound.FileSize, Converter={StaticResource FileSizeDisplayConverter}}" /></StackPanel>
+
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="CATEGORY" />
+                        <DockPanel Margin="0,5,0,13">
+                            <Button DockPanel.Dock="Right" Margin="7,0,0,0" Content="Apply" AutomationProperties.Name="Apply category assignment" Command="{Binding AssignCategoryCommand}" CommandParameter="{Binding SelectedCategoryAssignment}" Style="{StaticResource SecondaryButtonStyle}" Padding="9,7" />
+                            <ComboBox AutomationProperties.Name="Assign category" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategoryAssignment}" ItemTemplate="{StaticResource CategoryFilterTemplate}">
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
+                            </ComboBox>
+                        </DockPanel>
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource MutedTextBrush}" Text="{Binding SelectedVolume, StringFormat={}{0:P0}}" />
+                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="SOUND VOLUME" />
+                        </DockPanel>
+                        <DockPanel Margin="0,3,0,13">
+                            <Button DockPanel.Dock="Right" Margin="7,0,0,0" Content="Save" AutomationProperties.Name="Save sound volume" Command="{Binding SaveVolumeCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="9,5" />
+                            <Slider AutomationProperties.Name="Sound volume slider" Minimum="0" Maximum="1" Value="{Binding SelectedVolume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+
+                        <TextBlock Margin="0,0,0,7" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="SOUNDSETS" />
+                        <ItemsControl ItemsSource="{Binding SoundSetMemberships}">
+                            <ItemsControl.ItemTemplate><DataTemplate><CheckBox Margin="0,3" Foreground="{StaticResource TextBrush}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsMember, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <WrapPanel Margin="0,14,0,0">
+                            <Button Margin="0,0,7,7" Content="▶  Play" AutomationProperties.Name="Play selected sound" IsEnabled="{Binding SelectedSound.IsAvailable}" Command="{Binding PlaySelectedCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                            <Button Margin="0,0,7,7" Content="{Binding DeleteActionText}" AutomationProperties.Name="{Binding DeleteActionText}" Click="ConfirmDelete" Style="{StaticResource SecondaryButtonStyle}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3" Margin="0,11,0,0" Padding="11,8" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <Button DockPanel.Dock="Right" Margin="9,0,0,0" Content="Cancel import" Command="{Binding CancelImportCommand}" IsEnabled="{Binding IsImporting}" Style="{StaticResource SecondaryButtonStyle}" Padding="9,5" />
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="{Binding Status}" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding ImportStatus}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Margin="0,3,0,0" Foreground="{StaticResource ErrorBrush}" Text="{Binding ErrorMessage}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+                <ScrollViewer Grid.Row="1" Margin="0,7,0,0" MaxHeight="72" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding ImportDetails}">
+                        <ItemsControl.ItemTemplate><DataTemplate><TextBlock Margin="0,1" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

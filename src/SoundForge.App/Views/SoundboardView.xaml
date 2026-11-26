@@ -1,0 +1,130 @@
+<UserControl x:Class="SoundForge.App.Views.SoundboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SoundForge.App.ViewModels"
+             AllowDrop="True"
+             DragOver="OnDragOver"
+             Drop="OnDrop"
+             Background="{DynamicResource WindowBackgroundBrush}"
+             MinWidth="640">
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,15" LastChildFill="True">
+            <Button DockPanel.Dock="Right" Margin="10,0,0,0" Content="＋  Add sounds" AutomationProperties.Name="Add sounds" Click="BrowseImport" Style="{StaticResource PrimaryButtonStyle}" />
+            <Button DockPanel.Dock="Right" Margin="0,0,8,0" Content="■  Stop all" AutomationProperties.Name="Stop all playback" Command="{Binding StopAllCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+            <TextBox AutomationProperties.Name="Search Soundboard" Height="40" VerticalContentAlignment="Center" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search sound names and original filenames" />
+        </DockPanel>
+
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <ComboBox Grid.Column="0" AutomationProperties.Name="Physical playback device" Width="300" Margin="0,0,8,0" ItemsSource="{Binding OutputDevices}" SelectedValuePath="Id" SelectedValue="{Binding SelectedOutputEndpointId, Mode=TwoWay}" ToolTip="Physical playback endpoint">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" /></Style>
+                </ComboBox.ItemContainerStyle>
+            </ComboBox>
+            <Button Grid.Column="1" Margin="0,0,7,0" Content="Use output" Command="{Binding SelectOutputDeviceCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+            <Button Grid.Column="2" HorizontalAlignment="Left" Content="Refresh devices" AutomationProperties.Name="Refresh playback devices" Command="{Binding RefreshOutputDevicesCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+        </Grid>
+        <TextBlock Grid.Row="1" Margin="0,43,0,0" VerticalAlignment="Top" AutomationProperties.HelpText="Playback output state" Foreground="{StaticResource MutedTextBrush}" Text="{Binding OutputState}" />
+
+        <DockPanel Grid.Row="2" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="{Binding Status}" />
+                    <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding ContextTitle}" />
+                </DockPanel>
+                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedTextBrush}" Text="Click a tile to play · Drop supported audio files here to import" />
+                <TextBlock Margin="0,7,0,0" Foreground="{StaticResource ErrorBrush}" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Sounds}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:SoundTileViewModel}">
+                            <Border Width="196" Height="180" Margin="0,0,13,13" Padding="10" CornerRadius="15">
+                                <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" /><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" /><Setter Property="BorderThickness" Value="1" /><Style.Triggers><DataTrigger Binding="{Binding IsPlaying}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" /><Setter Property="Background" Value="{StaticResource AccentMutedBrush}" /></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger></Style.Triggers></Style></Border.Style>
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Button Grid.Row="0" AutomationProperties.Name="{Binding DisplayName}" Command="{Binding PlayCommand}" Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" Padding="4" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="IsEnabled" Value="True" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Sound.IsAvailable}" Value="False"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding DataContext.IsPlaybackReady, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="8"><ContentPresenter /></Border></ControlTemplate></Button.Template>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
+                                            <DockPanel Margin="0,0,0,9">
+                                                <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding ActiveInstanceCount, StringFormat={}{0} PLAYING}" />
+                                                <TextBlock FontSize="21" Foreground="{StaticResource AccentBrush}" Text="♫" />
+                                            </DockPanel>
+                                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
+                                            <TextBlock Margin="0,3,0,0" FontSize="10" Foreground="{StaticResource ErrorBrush}" Text="{Binding Sound.AvailabilityError}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Sound.AvailabilityError}">
+                                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible" /><Style.Triggers><DataTrigger Binding="{Binding Sound.IsAvailable}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Margin="0,4,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}">
+                                                <Run Text="{Binding DurationText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Format, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Margin="0,8,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="PLAY SOUND" />
+                                        </StackPanel>
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Manage in Audio Library" Command="{Binding PlacementTarget.DataContext.ManageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+                                    <DockPanel Grid.Row="1" Margin="4,6,4,0">
+                                        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,7,0" FontSize="10" Foreground="{StaticResource MutedTextBrush}" Text="VOL" />
+                                        <Slider AutomationProperties.Name="Tile volume slider" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Persisted sound volume" />
+                                        <Button DockPanel.Dock="Right" Margin="5,0,0,0" Padding="5,2" Content="Save" AutomationProperties.Name="Save tile volume" Command="{Binding SaveVolumeCommand}" Style="{StaticResource SecondaryButtonStyle}" FontSize="10" />
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <Border Grid.Row="3" Margin="0,12,0,0" Padding="13,10" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="13">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock FontWeight="SemiBold" Text="Now playing" />
+                    <Border Margin="9,0,0,0" Padding="7,2" Background="{StaticResource AccentMutedBrush}" CornerRadius="8"><TextBlock FontSize="10" Foreground="{StaticResource AccentBrush}" Text="{Binding ActivePlaybacks.Count}" /></Border>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="115">
+                    <ItemsControl ItemsSource="{Binding ActivePlaybacks}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ActivePlaybackViewModel}">
+                                <Border Width="300" Margin="0,0,8,6" Padding="9" Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Margin="0,2,0,2" FontSize="10" Foreground="{StaticResource AccentBrush}" Text="{Binding State}" />
+                                            <Slider Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="This playback instance's volume" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Button Margin="0,0,0,3" Padding="7,3" Content="Pause" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                                            <Button Margin="0,0,0,3" Padding="7,3" Content="Resume" Command="{Binding ResumeCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                                            <Button Padding="7,3" Content="Stop" Command="{Binding StopCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+        <TextBlock Grid.Row="2" Margin="0,60,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="No sounds yet · Add WAV, MP3, FLAC, OGG Vorbis or M4A (AAC) files to build your board." IsHitTestVisible="False">
+            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Sounds.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+    </Grid>
+</UserControl>

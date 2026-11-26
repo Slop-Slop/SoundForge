@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+*.suo
+*.db
+*.log
+*diag*.txt
+failure.png
+screenshots/

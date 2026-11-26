@@ -1,0 +1,166 @@
+<Window x:Class="SoundForge.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:SoundForge.App.ViewModels"
+        xmlns:views="clr-namespace:SoundForge.App.Views"
+        Title="SoundForge"
+        Width="1360"
+        Height="860"
+        MinWidth="960"
+        MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        Loaded="OnLoaded"
+        Closing="OnClosing"
+        Closed="OnClosed"
+        DragOver="OnDragOver"
+        Drop="OnDrop">
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" MinWidth="224" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Margin="20,22,20,22">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource AccentMutedBrush}">
+                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontSize="19" Text="♫" />
+                        </Border>
+                        <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="20" FontWeight="Bold" Text="SoundForge" />
+                            <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="LOCAL SOUND DESK" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="16,10,16,18">
+                    <Border Padding="12" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11">
+                        <StackPanel>
+                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Text="OFFLINE · LOCAL-FIRST" />
+                            <TextBlock Margin="0,5,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Your library stays on this PC." TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="12,0,12,12">
+                        <TextBlock Margin="10,0,0,6" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedTextBrush}" Text="WORKSPACE" />
+                        <ItemsControl ItemsSource="{Binding NavigationItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:NavigationItemViewModel}">
+                                    <Button AutomationProperties.Name="{Binding Title}" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Style="{StaticResource NavigationButtonStyle}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Width="25" Foreground="{StaticResource AccentBrush}" FontSize="16" Text="{Binding Glyph}" />
+                                            <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Margin="5,18,5,0">
+                            <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding CurrentPage.Page}" Value="Soundboard"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                            <Border Margin="4,0,4,12" Height="1" Background="{StaticResource BorderBrush}" />
+                            <DockPanel Margin="6,0,4,7">
+                                <TextBlock FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedTextBrush}" Text="LIBRARY" />
+                            </DockPanel>
+                            <Button AutomationProperties.Name="All Sounds" Command="{Binding Soundboard.SelectAllSoundsCommand}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Width="23" Foreground="{StaticResource AccentBrush}" Text="◫" /><TextBlock Text="All Sounds" /></StackPanel>
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SidebarItemButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Soundboard.Filter}" Value="AllSounds"><Setter Property="Background" Value="{StaticResource AccentMutedBrush}" /><Setter Property="Foreground" Value="{StaticResource TextBrush}" /></DataTrigger></Style.Triggers></Style></Button.Style>
+                            </Button>
+                            <Button AutomationProperties.Name="Uncategorized" Command="{Binding Soundboard.SelectUncategorizedCommand}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Width="23" Foreground="{StaticResource AccentBrush}" Text="○" /><TextBlock Text="Uncategorized" /></StackPanel>
+                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource SidebarItemButtonStyle}"><Style.Triggers><DataTrigger Binding="{Binding Soundboard.Filter}" Value="Uncategorized"><Setter Property="Background" Value="{StaticResource AccentMutedBrush}" /><Setter Property="Foreground" Value="{StaticResource TextBrush}" /></DataTrigger></Style.Triggers></Style></Button.Style>
+                            </Button>
+
+                            <Grid Margin="6,16,4,5">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedTextBrush}" Text="CATEGORIES" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Right" Foreground="{StaticResource MutedTextBrush}" Text="{Binding Soundboard.Categories.Count}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Soundboard.Categories}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.Soundboard.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Style="{StaticResource SidebarItemButtonStyle}">
+                                            <StackPanel Orientation="Horizontal"><TextBlock Width="23" Foreground="{StaticResource AccentBrush}" Text="◈" /><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel Margin="2,3,2,0">
+                                <Button DockPanel.Dock="Right" Margin="6,0,0,0" MinWidth="34" Content="+" AutomationProperties.Name="Create category" Command="{Binding Soundboard.CreateCategoryCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="0" ToolTip="Create category" />
+                                <TextBox AutomationProperties.Name="New category name" Text="{Binding Soundboard.NewCategoryName, UpdateSourceTrigger=PropertyChanged}" MinHeight="38" VerticalContentAlignment="Center" Padding="10,5" FontSize="12" ToolTip="New category name" />
+                            </DockPanel>
+                            <Expander Margin="3,5,3,0" Header="Edit selected category" IsExpanded="False">
+                                <StackPanel Margin="0,4,0,3">
+                                    <TextBox AutomationProperties.Name="Edit category name" Text="{Binding Soundboard.EditCategoryName, UpdateSourceTrigger=PropertyChanged}" MinHeight="38" VerticalContentAlignment="Center" Padding="10,5" FontSize="12" />
+                                    <WrapPanel Margin="0,5,0,0"><Button Margin="0,0,5,0" Content="Save name" AutomationProperties.Name="Save category name" Command="{Binding Soundboard.RenameCategoryCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="8,5" /><Button Content="Delete" AutomationProperties.Name="Delete selected category" Click="ConfirmDeleteCategory" Style="{StaticResource SecondaryButtonStyle}" Padding="8,5" /></WrapPanel>
+                                </StackPanel>
+                            </Expander>
+
+                            <Grid Margin="6,16,4,5">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedTextBrush}" Text="SOUNDSETS" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" HorizontalAlignment="Right" Foreground="{StaticResource MutedTextBrush}" Text="{Binding Soundboard.SoundSets.Count}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Soundboard.SoundSets}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button AutomationProperties.Name="{Binding Name}" Command="{Binding DataContext.Soundboard.SelectSoundSetCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Style="{StaticResource SidebarItemButtonStyle}">
+                                            <StackPanel Orientation="Horizontal"><TextBlock Width="23" Foreground="{StaticResource AccentBrush}" Text="▦" /><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel Margin="2,3,2,0">
+                                <Button DockPanel.Dock="Right" Margin="6,0,0,0" MinWidth="34" Content="+" AutomationProperties.Name="Create SoundSet" Command="{Binding Soundboard.CreateSoundSetCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="0" ToolTip="Create SoundSet" />
+                                <TextBox AutomationProperties.Name="New SoundSet name" Text="{Binding Soundboard.NewSoundSetName, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="8,5" FontSize="12" ToolTip="New SoundSet name" />
+                            </DockPanel>
+                            <Expander Margin="3,5,3,0" Header="Edit selected SoundSet" IsExpanded="False">
+                                <StackPanel Margin="0,4,0,3">
+                                    <TextBox AutomationProperties.Name="Edit SoundSet name" Text="{Binding Soundboard.EditSoundSetName, UpdateSourceTrigger=PropertyChanged}" Height="32" Padding="8,5" FontSize="12" />
+                                    <WrapPanel Margin="0,5,0,0"><Button Margin="0,0,5,0" Content="Save name" AutomationProperties.Name="Save SoundSet name" Command="{Binding Soundboard.RenameSoundSetCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="8,5" /><Button Content="Delete" AutomationProperties.Name="Delete selected SoundSet" Click="ConfirmDeleteSoundSet" Style="{StaticResource SecondaryButtonStyle}" Padding="8,5" /></WrapPanel>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1" Margin="28,22,28,22" Background="{DynamicResource WindowBackgroundBrush}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" Margin="0,0,0,22">
+                <Border DockPanel.Dock="Right" Padding="12,7" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="16">
+                    <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="Offline · Local-first" />
+                </Border>
+                <StackPanel>
+                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Text="SOUNDFORGE / DESKTOP" />
+                    <TextBlock Margin="0,4,0,0" FontSize="27" FontWeight="SemiBold" Text="{Binding CurrentPage.Title}" />
+                </StackPanel>
+            </DockPanel>
+
+            <views:SoundboardView Grid.Row="1" DataContext="{Binding Soundboard}">
+                <views:SoundboardView.Style><Style TargetType="views:SoundboardView"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding DataContext.CurrentPage.Page, RelativeSource={RelativeSource AncestorType=Window}}" Value="Soundboard"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></views:SoundboardView.Style>
+            </views:SoundboardView>
+            <views:AudioLibraryView Grid.Row="1" DataContext="{Binding Library}">
+                <views:AudioLibraryView.Style><Style TargetType="views:AudioLibraryView"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding DataContext.CurrentPage.Page, RelativeSource={RelativeSource AncestorType=Window}}" Value="AudioLibrary"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></views:AudioLibraryView.Style>
+            </views:AudioLibraryView>
+            <views:AudioSetupView Grid.Row="1" DataContext="{Binding AudioSetup}">
+                <views:AudioSetupView.Style><Style TargetType="views:AudioSetupView"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding DataContext.CurrentPage.Page, RelativeSource={RelativeSource AncestorType=Window}}" Value="AudioSetup"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></views:AudioSetupView.Style>
+            </views:AudioSetupView>
+            <Border Grid.Row="1" Padding="28" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="15">
+                <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding CurrentPage.Page}" Value="Settings"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Border.Style>
+                <Grid>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560">
+                        <TextBlock HorizontalAlignment="Center" FontSize="38" Foreground="{StaticResource AccentBrush}" Text="⚙" />
+                        <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" FontSize="19" FontWeight="SemiBold" Text="{Binding CurrentPage.Status}" />
+                        <TextBlock Margin="0,9,0,0" HorizontalAlignment="Center" TextAlignment="Center" Foreground="{StaticResource MutedTextBrush}" FontSize="14" LineHeight="22" Text="{Binding CurrentPage.Description}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
