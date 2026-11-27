@@ -128,6 +128,16 @@ SoundForge does not supply an audio driver. It supports a separately installed V
 
 This follows the vendor's documented playback-to-recording model. SoundForge will not download, execute, bundle, install, or redistribute VB-CABLE. Missing-cable diagnostics link to the official installer and explain the two endpoint names. Monitoring is disabled by default and can only target an explicitly selected non-cable physical output to reduce feedback risk.
 
+### Independent Soundboard Output Routing
+
+`SoundboardOutputMode` in `SoundForge.Core.Models` (`PhysicalOnly`, `VirtualOnly`, `Both`) controls where newly triggered soundboard clips are routed without affecting physical microphone passthrough:
+
+- **Physical Only (`PhysicalOnly`):** Submits newly played clips exclusively to `RealtimeMixer` (physical WASAPI render session) and does not require VB-CABLE.
+- **Virtual Microphone Only (`VirtualOnly`):** Submits newly played clips exclusively to `VirtualMicMixer` (virtual WASAPI render session) and does not require physical speakers.
+- **Both (`Both`, default):** Submits newly played clips to both `RealtimeMixer` and `VirtualMicMixer` with independent per-mixer playback cursors and synchronized Pause, Resume, Stop, Stop All, and per-clip volume updates.
+
+`AudioPlaybackEngine` captures the active `SoundboardOutputMode` per playback instance ID when `PlayAsync` starts. Changing the mode updates newly triggered clips while allowing active clips to finish cleanly on their original routes. Endpoint readiness is checked strictly for the selected mode via `IVirtualAudioRouter.IsVirtualOutputReady` and physical session state, rejecting missing endpoints without silent fallback. `AppSettings.OutputMode` persists the selection and defaults older `settings.json` files to `Both`.
+
 ## Interfaces and ownership
 
 The following boundaries will be introduced only as their owning phase needs them:

@@ -1,3 +1,5 @@
+using SoundForge.Core.Models;
+
 namespace SoundForge.Audio.Playback;
 
 public enum ClipPlaybackState { Playing, Paused, Stopped, Completed, Faulted }
@@ -18,6 +20,7 @@ public interface IAudioDecoder
 public interface IAudioPlaybackEngine : IAsyncDisposable
 {
     float MasterVolume { get; }
+    SoundboardOutputMode OutputMode { get; set; }
     IReadOnlyList<PlaybackInstance> Instances { get; }
     Task<IReadOnlyList<PlaybackDevice>> GetOutputDevicesAsync(CancellationToken cancellationToken = default);
     Task<PlaybackDevice?> GetDefaultOutputDeviceAsync(CancellationToken cancellationToken = default);

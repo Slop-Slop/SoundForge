@@ -71,8 +71,39 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _virtualOutputStatus = "Initializing...";
 
+    public Action? OutputModeChanged { get; set; }
+
     [ObservableProperty]
-    private bool _isSoundboardToVirtualEnabled = true;
+    [NotifyPropertyChangedFor(nameof(IsPhysicalOnlyMode))]
+    [NotifyPropertyChangedFor(nameof(IsVirtualOnlyMode))]
+    [NotifyPropertyChangedFor(nameof(IsBothOutputMode))]
+    [NotifyPropertyChangedFor(nameof(SoundboardOutputModeDescription))]
+    private SoundboardOutputMode _soundboardOutputMode = SoundboardOutputMode.Both;
+
+    public bool IsPhysicalOnlyMode
+    {
+        get => SoundboardOutputMode == SoundboardOutputMode.PhysicalOnly;
+        set { if (value) SoundboardOutputMode = SoundboardOutputMode.PhysicalOnly; }
+    }
+
+    public bool IsVirtualOnlyMode
+    {
+        get => SoundboardOutputMode == SoundboardOutputMode.VirtualOnly;
+        set { if (value) SoundboardOutputMode = SoundboardOutputMode.VirtualOnly; }
+    }
+
+    public bool IsBothOutputMode
+    {
+        get => SoundboardOutputMode == SoundboardOutputMode.Both;
+        set { if (value) SoundboardOutputMode = SoundboardOutputMode.Both; }
+    }
+
+    public string SoundboardOutputModeDescription => SoundboardOutputMode switch
+    {
+        SoundboardOutputMode.PhysicalOnly => "Soundboard clips play only through local speakers/headphones. Physical microphone passthrough stays active.",
+        SoundboardOutputMode.VirtualOnly => "Soundboard clips stream exclusively to VB-CABLE (Discord/Meet/Zoom) and remain silent on local speakers.",
+        _ => "Soundboard clips play through local speakers and VB-CABLE simultaneously with independent playback positions.",
+    };
 
     [ObservableProperty]
     private float _soundboardToVirtualVolume = 1.0f;
@@ -113,16 +144,17 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
             IsMicPassthroughEnabled = _settings.IsMicPassthroughEnabled;
             IsMicMuted = _settings.IsMicMuted;
             MicVolume = _settings.MicrophoneVolume;
-            IsSoundboardToVirtualEnabled = _settings.IsSoundboardToVirtualEnabled;
+            SoundboardOutputMode = _settings.OutputMode;
             SoundboardToVirtualVolume = _settings.SoundboardToVirtualVolume;
             MasterVirtualVolume = _settings.MasterVirtualVolume;
 
             _router.IsMicPassthroughEnabled = IsMicPassthroughEnabled;
             _router.IsMicMuted = IsMicMuted;
             _router.MicVolume = MicVolume;
-            _router.IsSoundboardToVirtualEnabled = IsSoundboardToVirtualEnabled;
+            _router.IsSoundboardToVirtualEnabled = true;
             _router.SoundboardToVirtualVolume = SoundboardToVirtualVolume;
             _router.MasterVirtualVolume = MasterVirtualVolume;
+            _playbackEngine.OutputMode = SoundboardOutputMode;
 
             await RefreshDevicesAsync(cancellationToken);
 
@@ -236,6 +268,23 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
                 _suppressSelectionCallbacks = false;
             }
 
+            if (_isInitialized && retainedCapture is not null && SelectedCaptureEndpointId is null)
+            {
+                await _router.SelectCaptureDeviceAsync(null, cancellationToken);
+                CaptureStatus = "Microphone unavailable";
+            }
+
+            if (_isInitialized && retainedVirtual is not null && SelectedVirtualOutputEndpointId is null)
+            {
+                await _router.SelectVirtualOutputDeviceAsync(null, cancellationToken);
+                VirtualOutputStatus = "Virtual output unavailable";
+            }
+
+            if (_isInitialized && retainedPhysical is not null && SelectedPhysicalOutputEndpointId is null)
+            {
+                PhysicalOutputStatus = "Physical output unavailable";
+            }
+
             ErrorMessage = null;
         }
         catch (Exception ex)
@@ -290,7 +339,7 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
     public void ToggleMicPassthrough() => IsMicPassthroughEnabled = !IsMicPassthroughEnabled;
 
     [RelayCommand]
-    public void ToggleSoundboardToVirtual() => IsSoundboardToVirtualEnabled = !IsSoundboardToVirtualEnabled;
+    public void SetSoundboardOutputMode(SoundboardOutputMode mode) => SoundboardOutputMode = mode;
 
     [RelayCommand]
     public void ToggleRouting()
@@ -343,9 +392,10 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
         if (_isInitialized) _ = PersistSettingsAsync();
     }
 
-    partial void OnIsSoundboardToVirtualEnabledChanged(bool value)
+    partial void OnSoundboardOutputModeChanged(SoundboardOutputMode value)
     {
-        _router.IsSoundboardToVirtualEnabled = value;
+        _playbackEngine.OutputMode = value;
+        OutputModeChanged?.Invoke();
         if (_isInitialized) _ = PersistSettingsAsync();
     }
 
@@ -412,9 +462,10 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
                 IsMicPassthroughEnabled = IsMicPassthroughEnabled,
                 IsMicMuted = IsMicMuted,
                 MicrophoneVolume = MicVolume,
-                IsSoundboardToVirtualEnabled = IsSoundboardToVirtualEnabled,
+                IsSoundboardToVirtualEnabled = SoundboardOutputMode != SoundboardOutputMode.PhysicalOnly,
                 SoundboardToVirtualVolume = SoundboardToVirtualVolume,
-                MasterVirtualVolume = MasterVirtualVolume
+                MasterVirtualVolume = MasterVirtualVolume,
+                OutputMode = SoundboardOutputMode
             };
             await _settingsStore.SaveAsync(_settings);
         }

@@ -487,6 +487,7 @@ public sealed class LibraryViewModelTests : IDisposable
         public string? LastSelectedEndpoint { get; private set; }
         public Exception? FailNextPlay { get; set; }
         public float MasterVolume { get; private set; } = 1;
+        public SoundboardOutputMode OutputMode { get; set; } = SoundboardOutputMode.Both;
         public IReadOnlyList<PlaybackInstance> Instances => _instances.ToArray();
         public Task<IReadOnlyList<PlaybackDevice>> GetOutputDevicesAsync(CancellationToken cancellationToken = default) => EnumerationFailure is null ? Task.FromResult(Devices) : Task.FromException<IReadOnlyList<PlaybackDevice>>(EnumerationFailure);
         public Task<PlaybackDevice?> GetDefaultOutputDeviceAsync(CancellationToken cancellationToken = default) => Task.FromResult(Devices.Count == 0 ? null : Devices[0]);

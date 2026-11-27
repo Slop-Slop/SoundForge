@@ -79,7 +79,7 @@ public sealed class AudioSetupViewModelTests
         await mainVm.InitializeAsync(token);
         await audioSetup.SelectCaptureDeviceCommand.ExecuteAsync("mic-real");
         await audioSetup.SelectVirtualOutputDeviceCommand.ExecuteAsync("cable-in");
-        audioSetup.ToggleSoundboardToVirtualCommand.Execute(null);
+        audioSetup.SetSoundboardOutputModeCommand.Execute(SoundboardOutputMode.PhysicalOnly);
         await Task.Delay(50, token);
 
         // Window close persists window state AFTER audio setup updates
@@ -88,9 +88,73 @@ public sealed class AudioSetupViewModelTests
 
         Assert.Equal("mic-real", store.SavedSettings.MicrophoneEndpointId);
         Assert.Equal("cable-in", store.SavedSettings.VirtualOutputEndpointId);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, store.SavedSettings.OutputMode);
         Assert.False(store.SavedSettings.IsSoundboardToVirtualEnabled);
         Assert.Equal(1400, store.SavedSettings.WindowWidth);
         Assert.True(store.SavedSettings.IsWindowMaximized);
+    }
+
+    [Fact]
+    public async Task OutputModeSelectionUpdatesPlaybackEngineAndPersistsSelection()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var store = new InMemorySettingsStore(AppSettings.Default);
+        var fakeRouter = new FakeVirtualRouter
+        {
+            CaptureDevices = [new("mic-real", "Microphone Array", true, AudioDeviceFlow.Capture)],
+            PlaybackDevices = [new("cable-in", "CABLE Input", true, AudioDeviceFlow.Render)]
+        };
+        var fakeEngine = new FakeAudioEngine();
+
+        using var viewModel = new AudioSetupViewModel(fakeRouter, fakeEngine, store, NullLogger<AudioSetupViewModel>.Instance);
+        await viewModel.InitializeAsync(token);
+
+        Assert.Equal(SoundboardOutputMode.Both, viewModel.SoundboardOutputMode);
+        Assert.True(viewModel.IsBothOutputMode);
+        Assert.Equal(SoundboardOutputMode.Both, fakeEngine.OutputMode);
+
+        viewModel.IsPhysicalOnlyMode = true;
+        await Task.Delay(30, token);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, viewModel.SoundboardOutputMode);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, fakeEngine.OutputMode);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, store.SavedSettings.OutputMode);
+
+        viewModel.IsVirtualOnlyMode = true;
+        await Task.Delay(30, token);
+        Assert.Equal(SoundboardOutputMode.VirtualOnly, viewModel.SoundboardOutputMode);
+        Assert.Equal(SoundboardOutputMode.VirtualOnly, fakeEngine.OutputMode);
+        Assert.Equal(SoundboardOutputMode.VirtualOnly, store.SavedSettings.OutputMode);
+    }
+
+    [Fact]
+    public async Task RefreshDevicesMarksDisconnectedVirtualEndpointUnavailableWithoutFallback()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var store = new InMemorySettingsStore(AppSettings.Default);
+        var fakeRouter = new FakeVirtualRouter
+        {
+            CaptureDevices = [new("mic-real", "Microphone Array", true, AudioDeviceFlow.Capture)],
+            PlaybackDevices =
+            [
+                new("cable-in", "CABLE Input (VB-Audio Virtual Cable)", true, AudioDeviceFlow.Render),
+                new("other-out", "Other Device", true, AudioDeviceFlow.Render)
+            ]
+        };
+        var fakeEngine = new FakeAudioEngine();
+
+        using var viewModel = new AudioSetupViewModel(fakeRouter, fakeEngine, store, NullLogger<AudioSetupViewModel>.Instance);
+        await viewModel.InitializeAsync(token);
+        Assert.Equal("cable-in", viewModel.SelectedVirtualOutputEndpointId);
+        Assert.True(fakeRouter.IsVirtualOutputReady);
+
+        // Simulate VB-CABLE disconnection
+        fakeRouter.PlaybackDevices = [new("other-out", "Other Device", true, AudioDeviceFlow.Render)];
+        await viewModel.RefreshDevicesCommand.ExecuteAsync(null);
+
+        Assert.Null(viewModel.SelectedVirtualOutputEndpointId);
+        Assert.Null(fakeRouter.SelectedVirtualOutputDeviceId);
+        Assert.False(fakeRouter.IsVirtualOutputReady);
+        Assert.Equal("Virtual output unavailable", viewModel.VirtualOutputStatus);
     }
 
     [Fact]
@@ -121,6 +185,8 @@ public sealed class AudioSetupViewModelTests
         var mixer = provider.GetRequiredService<VirtualMicMixer>();
 
         await engine.SelectOutputDeviceAsync("spk-1", token);
+        await router.SelectVirtualOutputDeviceAsync("spk-1", token);
+        router.StartRouting();
         await engine.PlayAsync("test.wav", 1.0f, token);
 
         var outBuf = new float[4];
@@ -162,7 +228,7 @@ public sealed class AudioSetupViewModelTests
         Assert.True(viewModel.IsMicPassthroughEnabled);
         Assert.False(viewModel.IsMicMuted);
         Assert.Equal(0.85f, viewModel.MicVolume);
-        Assert.True(viewModel.IsSoundboardToVirtualEnabled);
+        Assert.Equal(SoundboardOutputMode.Both, viewModel.SoundboardOutputMode);
         Assert.Equal(0.9f, viewModel.SoundboardToVirtualVolume);
         Assert.Equal(0.95f, viewModel.MasterVirtualVolume);
         Assert.True(viewModel.IsRoutingActive);
@@ -218,10 +284,10 @@ public sealed class AudioSetupViewModelTests
         Assert.False(viewModel.IsMicPassthroughEnabled);
         Assert.False(fakeRouter.IsMicPassthroughEnabled);
 
-        // Toggle soundboard to virtual
-        viewModel.ToggleSoundboardToVirtualCommand.Execute(null);
-        Assert.False(viewModel.IsSoundboardToVirtualEnabled);
-        Assert.False(fakeRouter.IsSoundboardToVirtualEnabled);
+        // Change Soundboard output mode via command
+        viewModel.SetSoundboardOutputModeCommand.Execute(SoundboardOutputMode.PhysicalOnly);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, viewModel.SoundboardOutputMode);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, fakeEngine.OutputMode);
 
         // Toggle routing
         viewModel.ToggleRoutingCommand.Execute(null);
@@ -336,6 +402,7 @@ public sealed class AudioSetupViewModelTests
         public string CaptureState { get; set; } = "Ready";
         public string VirtualOutputState { get; set; } = "Ready";
         public string MonitorState { get; set; } = "Disabled";
+        public bool IsVirtualOutputReady => !string.IsNullOrEmpty(SelectedVirtualOutputDeviceId);
 
         public bool IsMicPassthroughEnabled { get; set; } = true;
         public bool IsMicMuted { get; set; }
@@ -379,6 +446,7 @@ public sealed class AudioSetupViewModelTests
     private sealed class FakeAudioEngine : IAudioPlaybackEngine
     {
         public float MasterVolume { get; private set; } = 1;
+        public SoundboardOutputMode OutputMode { get; set; } = SoundboardOutputMode.Both;
         public IReadOnlyList<PlaybackInstance> Instances { get; } = [];
         public string? SelectedEndpointId { get; private set; }
 

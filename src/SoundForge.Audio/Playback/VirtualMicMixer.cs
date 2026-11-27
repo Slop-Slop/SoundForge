@@ -13,6 +13,7 @@ public sealed class VirtualMicMixer : ISampleProvider
 {
     private readonly SpscFloatRingBuffer _micBuffer;
     private readonly ConcurrentQueue<ClipCommand> _clipCommands = new();
+    private readonly ConcurrentQueue<(Guid Id, ClipPlaybackState State)> _finished = new();
     private readonly Dictionary<Guid, Source> _sources = new();
     private readonly List<Guid> _finishedClipIds = new();
     private readonly float[] _tempMicBuffer = new float[8192];
@@ -80,6 +81,9 @@ public sealed class VirtualMicMixer : ISampleProvider
     public void StopAllClips() => _clipCommands.Enqueue(new(ClipCommandKind.StopAll, Guid.Empty));
     public void SetClipVolume(Guid id, float volume) =>
         _clipCommands.Enqueue(new(ClipCommandKind.Volume, id, null, Clamp(volume)));
+
+    public bool TryDequeueFinished(out (Guid Id, ClipPlaybackState State) result) =>
+        _finished.TryDequeue(out result);
 
     public AudioLevelSnapshot GetLevels()
     {
@@ -161,6 +165,7 @@ public sealed class VirtualMicMixer : ISampleProvider
             foreach (var finishedId in _finishedClipIds)
             {
                 _sources.Remove(finishedId);
+                _finished.Enqueue((finishedId, ClipPlaybackState.Completed));
             }
         }
 
@@ -197,9 +202,13 @@ public sealed class VirtualMicMixer : ISampleProvider
                     if (_sources.TryGetValue(cmd.Id, out var r)) r.Paused = false;
                     break;
                 case ClipCommandKind.Stop:
-                    _sources.Remove(cmd.Id);
+                    if (_sources.Remove(cmd.Id)) _finished.Enqueue((cmd.Id, ClipPlaybackState.Stopped));
                     break;
                 case ClipCommandKind.StopAll:
+                    foreach (var activeId in _sources.Keys)
+                    {
+                        _finished.Enqueue((activeId, ClipPlaybackState.Stopped));
+                    }
                     _sources.Clear();
                     break;
                 case ClipCommandKind.Volume:

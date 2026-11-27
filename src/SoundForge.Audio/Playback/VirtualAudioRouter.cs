@@ -48,6 +48,11 @@ public sealed class VirtualAudioRouter : IVirtualAudioRouter
     public string CaptureState => _captureState;
     public string VirtualOutputState => _virtualOutputState;
     public string MonitorState => _monitorState;
+    public bool IsVirtualOutputReady =>
+        Volatile.Read(ref _disposed) == 0 &&
+        _virtualOutputSession is not null &&
+        !string.IsNullOrWhiteSpace(_selectedVirtualOutputDeviceId) &&
+        _virtualOutputState is "Streaming" or "Ready";
 
     public bool IsMicPassthroughEnabled
     {
@@ -184,18 +189,27 @@ public sealed class VirtualAudioRouter : IVirtualAudioRouter
                 throw new InvalidOperationException("The selected virtual output device is not available.");
             }
 
-            var session = await _outputService.OpenAsync(endpointId, _mixer, ct);
-            _virtualOutputSession = session;
-            _selectedVirtualOutputDeviceId = endpointId;
+            try
+            {
+                var session = await _outputService.OpenAsync(endpointId, _mixer, ct);
+                _virtualOutputSession = session;
+                _selectedVirtualOutputDeviceId = endpointId;
 
-            if (_isRouting)
-            {
-                session.Start();
-                _virtualOutputState = "Streaming";
+                if (_isRouting)
+                {
+                    session.Start();
+                    _virtualOutputState = "Streaming";
+                }
+                else
+                {
+                    _virtualOutputState = "Ready";
+                }
             }
-            else
+            catch (Exception ex)
             {
-                _virtualOutputState = "Ready";
+                _selectedVirtualOutputDeviceId = null;
+                _virtualOutputState = $"Virtual output error: {ex.Message}";
+                throw;
             }
         }
         finally

@@ -11,6 +11,7 @@ public interface IVirtualAudioRouter : IAsyncDisposable
     string CaptureState { get; }
     string VirtualOutputState { get; }
     string MonitorState { get; }
+    bool IsVirtualOutputReady { get; }
 
     bool IsMicPassthroughEnabled { get; set; }
     bool IsMicMuted { get; set; }

@@ -161,14 +161,10 @@ Latest isolated native test: generated 20-second WAV imported via picker, render
 - App: ViewModel filters/import/organization/playback/device refresh/integrity and host shutdown tests.
 - Native Windows scripts: `tests/ManualWindowsUiAutomation.ps1`, `tests/ManualWindowsShutdownAcceptance.ps1`.
 
-Latest native Windows result (SDK 10.0.400): restore succeeded; Debug build **0 warnings, 0 errors**; **90 tests passed, 0 failed, 0 skipped**. All unit and integration suites pass, including 34 tests for the Virtual Microphone MVP covering:
-- Lock-free SPSC float ring buffer (power-of-two validation, safe capacity calculation rounding up to next power-of-two, read, write, bounded underflow/overflow).
-- Multi-format microphone normalizer (IEEE float in both standard and `WaveFormatExtensible` format, 48kHz stereo float, 48kHz mono 16-bit, 24-bit PCM in 32-bit slot, 44.1kHz linear interpolation resampling, and verified exact 0.0f digital silence output without integer bit conversion static).
-- Virtual mixer (`VirtualMicMixer` mixing mic capture + soundboard clips, independent mic/soundboard/master volume gains, mutes, limiter, atomic level metering, dual `Span<float>` and `float[]` read overloads).
-- Virtual audio router device handling, format comparison including extensible subformat, and session lifetime management.
-- AudioSetupViewModel device management, auto-apply on ComboBox endpoint selection changes, smooth visual decay metering, and settings persistence.
-- Hardware loopback verification: confirmed low-level 440 Hz test tone (-30 dBFS) rendered to `CABLE Input` successfully traverses VB-CABLE and emerges cleanly at `CABLE Output`.
-- Native WPF startup and navigation verified cleanly in isolated profiles without any capacity or host startup exceptions.
+Latest native Windows result (SDK 10.0.400): Debug build **0 warnings, 0 errors**; **106 tests passed, 0 failed, 0 skipped**, including focused tests for:
+- Independent Soundboard Output Routing (`SoundboardOutputMode` in `Core`, `AppSettings` migration defaulting to `Both`, `AudioPlaybackEngine` per-instance route tracking across `PhysicalOnly`, `VirtualOnly`, and `Both`, independent mixer positions, Pause/Resume/Stop/StopAll synchronization, independent virtual clip gain, mic passthrough/mute independence, strict missing-endpoint validation without fallback, and `AudioSetupViewModel` segmented mode switching & disconnection handling).
+- Virtual Microphone MVP (lock-free SPSC ring buffer, multi-format `MicrophoneFrameNormalizer` with `WaveFormatExtensible` float/24-bit support, `VirtualMicMixer` lock-free mixing/metering/completion queue, `VirtualAudioRouter` session & readiness tracking).
+- Targeted Windows WPF UI Automation (`tests/ManualWindowsOutputRoutingUiTest.ps1`) verifying switching across `Physical Only`, `Virtual Microphone Only`, and `Both`, removal of the redundant checkbox, `settings.json` persistence, and clean shutdown.
 
 ## 11. Phase status and exact next work
 
@@ -181,7 +177,7 @@ Latest native Windows result (SDK 10.0.400): restore succeeded; Debug build **0 
 | 3B Import/decode | Approved; five advertised formats, managed import/hash/metadata/cancellation. |
 | 3C UI | Implemented; functional Soundboard and Library. |
 | 3D Integration/reliability | Soundboard acceptance paused per user priority shift to Virtual Mic MVP. |
-| Virtual Mic MVP (Phase 4 MVP) | **Diagnosed, Fixed & Automated Tests Complete (90 tests passing)**. Signal path verified: silence produces digital silence, soundboard clips route to VirtualMicMixer and CABLE Input, endpoint selection auto-applies on ComboBox change, and tone emerges at CABLE Output. Ready for Discord / call client verification. |
+| Virtual Mic MVP + Independent Soundboard Output Routing | **Implemented & Verified (106 tests passing + UIA passed)**. Supports `PhysicalOnly`, `VirtualOnly`, and `Both` output modes with persisted `AppSettings.OutputMode`, strict per-mode endpoint readiness, and non-clobbering settings persistence. Ready for final manual Discord + speaker listening check. |
 | 5 DSP, 6 hotkeys, 7 release | Not started. |
 
 Complete Phase 3D first, using an isolated profile:

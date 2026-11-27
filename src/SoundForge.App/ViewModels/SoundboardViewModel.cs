@@ -23,6 +23,7 @@ public sealed partial class SoundboardViewModel : ObservableObject
     private readonly AudioLibraryViewModel _audioLibrary;
     private readonly Action<Sound> _manageSound;
     private readonly ILogger<SoundboardViewModel>? _logger;
+    private readonly IVirtualAudioRouter? _virtualRouter;
     public Func<string, Task>? PersistOutputEndpoint { get; set; }
     private readonly Dictionary<Guid, Guid> _instanceSounds = [];
     private CancellationTokenSource? _refreshCancellation;
@@ -33,7 +34,8 @@ public sealed partial class SoundboardViewModel : ObservableObject
 
     public SoundboardViewModel(ISoundLibrary library, ISoundOrganizationService organization,
         IAudioPlaybackEngine engine, ManagedAudioStore files, AudioLibraryViewModel audioLibrary,
-        Action<Sound> manageSound, ILogger<SoundboardViewModel>? logger = null)
+        Action<Sound> manageSound, ILogger<SoundboardViewModel>? logger = null,
+        IVirtualAudioRouter? virtualRouter = null)
     {
         _library = library;
         _organization = organization;
@@ -42,6 +44,7 @@ public sealed partial class SoundboardViewModel : ObservableObject
         _audioLibrary = audioLibrary;
         _manageSound = manageSound;
         _logger = logger;
+        _virtualRouter = virtualRouter;
     }
 
     public ObservableCollection<Category> Categories { get; } = [];
@@ -458,7 +461,26 @@ public sealed partial class SoundboardViewModel : ObservableObject
             ErrorMessage = $"{tile.Sound.DisplayName} is unavailable: {tile.Sound.AvailabilityError ?? "managed file is missing"}. Remove it from Audio Library or restore the managed file.";
             return;
         }
-        if (!IsPlaybackReady) { ErrorMessage = "Playback output is not ready. Select an available device and click Use output."; return; }
+
+        if (string.Equals(OutputState, "Stopped", StringComparison.Ordinal))
+        {
+            ErrorMessage = "Playback output is stopped.";
+            return;
+        }
+
+        var mode = _engine.OutputMode;
+        if (mode is SoundboardOutputMode.PhysicalOnly or SoundboardOutputMode.Both && !IsPlaybackReady)
+        {
+            ErrorMessage = "Playback output is not ready. Select an available device and click Use output.";
+            return;
+        }
+
+        if (mode is SoundboardOutputMode.VirtualOnly or SoundboardOutputMode.Both && _virtualRouter is { IsVirtualOutputReady: false })
+        {
+            ErrorMessage = "Virtual microphone output is unavailable. Select an active virtual output device in Audio Setup, or switch output mode to Physical Only.";
+            return;
+        }
+
         try
         {
             ErrorMessage = string.Empty;
@@ -519,6 +541,16 @@ public sealed partial class SoundboardViewModel : ObservableObject
     private Sound? FindSound(Guid id) => Sounds.FirstOrDefault(x => x.Sound.Id == id)?.Sound ?? _audioLibrary.FindSound(id);
 
     partial void OnSearchTextChanged(string value) => _ = RefreshSoundsAsync();
+
+    public bool IsPlaybackAvailableForMode =>
+        !string.Equals(OutputState, "Stopped", StringComparison.Ordinal) &&
+        (_engine.OutputMode == SoundboardOutputMode.VirtualOnly || IsPlaybackReady);
+
+    public void NotifyOutputModeChanged() => OnPropertyChanged(nameof(IsPlaybackAvailableForMode));
+
+    partial void OnIsPlaybackReadyChanged(bool value) => OnPropertyChanged(nameof(IsPlaybackAvailableForMode));
+
+    partial void OnOutputStateChanged(string value) => OnPropertyChanged(nameof(IsPlaybackAvailableForMode));
 
     partial void OnSelectedOutputEndpointIdChanged(string? value) => OnPropertyChanged(nameof(SelectedOutputDevice));
 

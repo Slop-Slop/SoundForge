@@ -38,7 +38,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Library = new AudioLibraryViewModel(soundLibrary, organization, audioEngine, files,
                 loggerFactory?.CreateLogger<AudioLibraryViewModel>());
             Soundboard = new SoundboardViewModel(soundLibrary, organization, audioEngine, files, Library, ManageSound,
-                loggerFactory?.CreateLogger<SoundboardViewModel>());
+                loggerFactory?.CreateLogger<SoundboardViewModel>(), virtualRouter);
             Soundboard.PersistOutputEndpoint = PersistOutputEndpointAsync;
             Library.LibraryChanged = async () =>
             {
@@ -50,6 +50,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         AudioSetup = audioSetup ?? (virtualRouter is not null && audioEngine is not null
             ? new AudioSetupViewModel(virtualRouter, audioEngine, settingsStore, loggerFactory?.CreateLogger<AudioSetupViewModel>())
             : null);
+        if (AudioSetup is not null && Soundboard is not null)
+        {
+            AudioSetup.OutputModeChanged = () => Soundboard.NotifyOutputModeChanged();
+        }
     }
 
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }

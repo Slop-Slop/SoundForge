@@ -53,7 +53,7 @@
                                                 <Setter Property="IsEnabled" Value="True" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Sound.IsAvailable}" Value="False"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
-                                                    <DataTrigger Binding="{Binding DataContext.IsPlaybackReady, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding DataContext.IsPlaybackAvailableForMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Button.Style>

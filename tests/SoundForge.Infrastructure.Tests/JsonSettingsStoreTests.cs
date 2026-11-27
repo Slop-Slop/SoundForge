@@ -35,13 +35,14 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task OlderSettingsWithoutEndpointRemainCompatible()
+    public async Task OlderSettingsWithoutEndpointOrOutputModeMigrateToBothByDefault()
     {
         Directory.CreateDirectory(_temporaryDirectory);
         var paths = new AppPaths(_temporaryDirectory);
         await File.WriteAllTextAsync(paths.SettingsFilePath, "{\"lastPage\":\"Soundboard\",\"windowWidth\":1280,\"windowHeight\":800,\"isWindowMaximized\":false}", TestContext.Current.CancellationToken);
         var loaded = await CreateStore().LoadAsync(TestContext.Current.CancellationToken);
         Assert.Null(loaded.OutputEndpointId);
+        Assert.Equal(SoundboardOutputMode.Both, loaded.OutputMode);
     }
 
     [Fact]

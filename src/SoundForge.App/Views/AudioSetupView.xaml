@@ -3,6 +3,48 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:SoundForge.App.ViewModels"
              Background="{DynamicResource WindowBackgroundBrush}">
+    <UserControl.Resources>
+        <Style x:Key="SegmentedOptionStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,9" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="SegmentFrame"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SegmentFrame" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SegmentFrame" Property="Background" Value="{StaticResource AccentMutedBrush}" />
+                                <Setter TargetName="SegmentFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="SegmentFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,16,24" MaxWidth="880" HorizontalAlignment="Left">
 
@@ -52,6 +94,44 @@
                         <Button Content="Toggle routing" Command="{Binding ToggleRoutingCommand}" Style="{StaticResource PrimaryButtonStyle}" />
                     </StackPanel>
                 </Grid>
+            </Border>
+
+            <!-- Soundboard Output Routing Selector -->
+            <Border Margin="0,0,0,18" Padding="20" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+                <StackPanel>
+                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="Soundboard Output Routing" />
+                    <TextBlock Margin="0,4,0,12" Foreground="{StaticResource MutedTextBrush}" Text="Choose where newly played soundboard clips are routed. Physical microphone passthrough remains active in all modes." TextWrapping="Wrap" />
+
+                    <Border Padding="4" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Grid.Column="0"
+                                         GroupName="SoundboardOutputModeGroup"
+                                         AutomationProperties.Name="Physical Only"
+                                         Content="Physical Only"
+                                         IsChecked="{Binding IsPhysicalOnlyMode, Mode=TwoWay}"
+                                         Style="{StaticResource SegmentedOptionStyle}" />
+                            <RadioButton Grid.Column="1" Margin="4,0"
+                                         GroupName="SoundboardOutputModeGroup"
+                                         AutomationProperties.Name="Virtual Microphone Only"
+                                         Content="Virtual Microphone Only"
+                                         IsChecked="{Binding IsVirtualOnlyMode, Mode=TwoWay}"
+                                         Style="{StaticResource SegmentedOptionStyle}" />
+                            <RadioButton Grid.Column="2"
+                                         GroupName="SoundboardOutputModeGroup"
+                                         AutomationProperties.Name="Both"
+                                         Content="Both"
+                                         IsChecked="{Binding IsBothOutputMode, Mode=TwoWay}"
+                                         Style="{StaticResource SegmentedOptionStyle}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Margin="0,10,0,0" FontSize="12" Foreground="{StaticResource AccentBrush}" Text="{Binding SoundboardOutputModeDescription}" TextWrapping="Wrap" />
+                </StackPanel>
             </Border>
 
             <!-- Card 2: Physical Microphone Capture -->
@@ -195,23 +275,12 @@
                     </DockPanel>
 
                     <!-- Virtual mix controls -->
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <CheckBox Grid.Column="0" Margin="0,0,24,0" VerticalAlignment="Center"
-                                  IsChecked="{Binding IsSoundboardToVirtualEnabled, Mode=TwoWay}"
-                                  Content="Mix soundboard clips into virtual mic" />
-
-                        <DockPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Text="Clip gain" Foreground="{StaticResource MutedTextBrush}" />
-                            <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Width="36" VerticalAlignment="Center" TextAlignment="Right"
-                                       Text="{Binding SoundboardToVirtualVolume, StringFormat={}{0:P0}}" Foreground="{StaticResource TextBrush}" />
-                            <Slider VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding SoundboardToVirtualVolume, Mode=TwoWay}" />
-                        </DockPanel>
-                    </Grid>
+                    <DockPanel Margin="0,0,0,10" VerticalAlignment="Center">
+                        <TextBlock DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Text="Soundboard clip gain (Virtual)" Foreground="{StaticResource MutedTextBrush}" />
+                        <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Width="36" VerticalAlignment="Center" TextAlignment="Right"
+                                   Text="{Binding SoundboardToVirtualVolume, StringFormat={}{0:P0}}" Foreground="{StaticResource TextBrush}" />
+                        <Slider VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding SoundboardToVirtualVolume, Mode=TwoWay}" />
+                    </DockPanel>
 
                     <DockPanel Margin="0,0,0,12" VerticalAlignment="Center">
                         <TextBlock DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Text="Master Virtual Gain" Foreground="{StaticResource MutedTextBrush}" />

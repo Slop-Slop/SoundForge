@@ -16,5 +16,14 @@ public sealed class AppSettingsTests
         Assert.Equal(AppSettings.Default.WindowWidth, normalized.WindowWidth);
         Assert.Equal(2160, normalized.WindowHeight);
         Assert.True(normalized.IsWindowMaximized);
+        Assert.Equal(SoundboardOutputMode.Both, normalized.OutputMode);
+    }
+
+    [Fact]
+    public void NormalizeFallsBackToBothForUnknownOutputMode()
+    {
+        var settings = AppSettings.Default with { OutputMode = (SoundboardOutputMode)999 };
+        var normalized = settings.Normalize();
+        Assert.Equal(SoundboardOutputMode.Both, normalized.OutputMode);
     }
 }
