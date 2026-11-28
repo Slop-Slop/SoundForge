@@ -159,53 +159,84 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
             await RefreshDevicesAsync(cancellationToken);
 
             // Auto-select or restore capture device (avoid picking VB-CABLE Output as physical mic)
-            var targetMic = _settings.MicrophoneEndpointId;
-            if (string.IsNullOrEmpty(targetMic) || !CaptureDevices.Any(d => d.Id == targetMic))
+            var savedMic = _settings.MicrophoneEndpointId;
+            if (!string.IsNullOrEmpty(savedMic))
+            {
+                if (CaptureDevices.Any(d => d.Id == savedMic))
+                {
+                    SelectedCaptureEndpointId = savedMic;
+                    await ApplyCaptureDeviceSelectionAsync(savedMic, cancellationToken);
+                }
+                else
+                {
+                    SelectedCaptureEndpointId = null;
+                    CaptureStatus = "Saved microphone unavailable";
+                }
+            }
+            else
             {
                 var physicalMic = CaptureDevices.FirstOrDefault(d =>
                     d.IsActive &&
                     !d.Name.Contains("CABLE Output", StringComparison.OrdinalIgnoreCase) &&
                     !d.Name.Contains("VB-Audio", StringComparison.OrdinalIgnoreCase));
                 var defaultMic = physicalMic ?? CaptureDevices.FirstOrDefault(d => d.IsActive) ?? CaptureDevices.FirstOrDefault();
-                targetMic = defaultMic?.Id;
+                if (defaultMic is not null)
+                {
+                    SelectedCaptureEndpointId = defaultMic.Id;
+                    await ApplyCaptureDeviceSelectionAsync(defaultMic.Id, cancellationToken);
+                }
+                else
+                {
+                    CaptureStatus = "No microphone found";
+                }
             }
 
-            if (!string.IsNullOrEmpty(targetMic))
+            // Auto-select or restore virtual output device (favoring VB-CABLE Input; never fall back to physical speakers)
+            var savedVirtual = _settings.VirtualOutputEndpointId;
+            if (!string.IsNullOrEmpty(savedVirtual))
             {
-                SelectedCaptureEndpointId = targetMic;
-                await ApplyCaptureDeviceSelectionAsync(targetMic, cancellationToken);
+                if (VirtualOutputDevices.Any(d => d.Id == savedVirtual))
+                {
+                    SelectedVirtualOutputEndpointId = savedVirtual;
+                    await ApplyVirtualOutputSelectionAsync(savedVirtual, cancellationToken);
+                }
+                else
+                {
+                    SelectedVirtualOutputEndpointId = null;
+                    VirtualOutputStatus = "Saved virtual output unavailable";
+                }
             }
             else
-            {
-                CaptureStatus = "No microphone found";
-            }
-
-            // Auto-select or restore virtual output device (favoring VB-CABLE Input)
-            var targetVirtual = _settings.VirtualOutputEndpointId;
-            if (string.IsNullOrEmpty(targetVirtual) || !VirtualOutputDevices.Any(d => d.Id == targetVirtual))
             {
                 var cableInput = VirtualOutputDevices.FirstOrDefault(d =>
                     d.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase) ||
                     d.Name.Contains("VB-Audio", StringComparison.OrdinalIgnoreCase));
-                targetVirtual = cableInput?.Id ?? VirtualOutputDevices.FirstOrDefault()?.Id;
-            }
-
-            if (!string.IsNullOrEmpty(targetVirtual))
-            {
-                SelectedVirtualOutputEndpointId = targetVirtual;
-                await ApplyVirtualOutputSelectionAsync(targetVirtual, cancellationToken);
-            }
-            else
-            {
-                VirtualOutputStatus = "No virtual output found (install VB-CABLE)";
+                if (cableInput is not null)
+                {
+                    SelectedVirtualOutputEndpointId = cableInput.Id;
+                    await ApplyVirtualOutputSelectionAsync(cableInput.Id, cancellationToken);
+                }
+                else
+                {
+                    SelectedVirtualOutputEndpointId = null;
+                    VirtualOutputStatus = "No virtual output found (install VB-CABLE)";
+                }
             }
 
             // Physical output
-            var targetPhysical = _settings.OutputEndpointId;
-            if (!string.IsNullOrEmpty(targetPhysical) && PhysicalOutputDevices.Any(d => d.Id == targetPhysical))
+            var savedPhysical = _settings.OutputEndpointId;
+            if (!string.IsNullOrEmpty(savedPhysical))
             {
-                SelectedPhysicalOutputEndpointId = targetPhysical;
-                PhysicalOutputStatus = "Ready";
+                if (PhysicalOutputDevices.Any(d => d.Id == savedPhysical))
+                {
+                    SelectedPhysicalOutputEndpointId = savedPhysical;
+                    PhysicalOutputStatus = "Ready";
+                }
+                else
+                {
+                    SelectedPhysicalOutputEndpointId = null;
+                    PhysicalOutputStatus = "Saved physical output unavailable";
+                }
             }
             else if (PhysicalOutputDevices.Count > 0)
             {

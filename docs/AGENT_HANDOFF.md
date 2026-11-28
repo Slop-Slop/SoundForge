@@ -161,10 +161,11 @@ Latest isolated native test: generated 20-second WAV imported via picker, render
 - App: ViewModel filters/import/organization/playback/device refresh/integrity and host shutdown tests.
 - Native Windows scripts: `tests/ManualWindowsUiAutomation.ps1`, `tests/ManualWindowsShutdownAcceptance.ps1`.
 
-Latest native Windows result (SDK 10.0.400): Debug build **0 warnings, 0 errors**; **106 tests passed, 0 failed, 0 skipped**, including focused tests for:
+Latest native Windows result (SDK 10.0.400): Debug build **0 warnings, 0 errors**; **108 tests passed, 0 failed, 0 skipped**, including focused tests for:
+- Windows Desktop Release first-run & endpoint-recovery safety (missing VB-CABLE never falls back to physical speakers; vanished saved endpoints report unavailable without arbitrary fallback).
 - Independent Soundboard Output Routing (`SoundboardOutputMode` in `Core`, `AppSettings` migration defaulting to `Both`, `AudioPlaybackEngine` per-instance route tracking across `PhysicalOnly`, `VirtualOnly`, and `Both`, independent mixer positions, Pause/Resume/Stop/StopAll synchronization, independent virtual clip gain, mic passthrough/mute independence, strict missing-endpoint validation without fallback, and `AudioSetupViewModel` segmented mode switching & disconnection handling).
 - Virtual Microphone MVP (lock-free SPSC ring buffer, multi-format `MicrophoneFrameNormalizer` with `WaveFormatExtensible` float/24-bit support, `VirtualMicMixer` lock-free mixing/metering/completion queue, `VirtualAudioRouter` session & readiness tracking).
-- Targeted Windows WPF UI Automation (`tests/ManualWindowsOutputRoutingUiTest.ps1`) verifying switching across `Physical Only`, `Virtual Microphone Only`, and `Both`, removal of the redundant checkbox, `settings.json` persistence, and clean shutdown.
+- Targeted Windows WPF UI Automation (`tests/ManualWindowsOutputRoutingUiTest.ps1`) plus standalone self-contained Release and Inno Setup installer/upgrade/uninstall verification.
 
 ## 11. Phase status and exact next work
 
@@ -177,8 +178,9 @@ Latest native Windows result (SDK 10.0.400): Debug build **0 warnings, 0 errors*
 | 3B Import/decode | Approved; five advertised formats, managed import/hash/metadata/cancellation. |
 | 3C UI | Implemented; functional Soundboard and Library. |
 | 3D Integration/reliability | Soundboard acceptance paused per user priority shift to Virtual Mic MVP. |
-| Virtual Mic MVP + Independent Soundboard Output Routing | **Implemented & Verified (106 tests passing + UIA passed)**. Supports `PhysicalOnly`, `VirtualOnly`, and `Both` output modes with persisted `AppSettings.OutputMode`, strict per-mode endpoint readiness, and non-clobbering settings persistence. Ready for final manual Discord + speaker listening check. |
-| 5 DSP, 6 hotkeys, 7 release | Not started. |
+| Virtual Mic MVP + Independent Soundboard Output Routing | **Implemented & Physically Verified** (108 tests passing + UIA + Discord/VB-CABLE routing verified). |
+| Windows Desktop Release | **Implemented & Verified**: self-contained `win-x64` Release publish (`artifacts/publish/win-x64`), `SoundForge.ico` branding (`Version` `1.0.0`), Inno Setup 6 per-user installer ([installer/SoundForge.iss](../installer/SoundForge.iss) -> `artifacts/installer/SoundForge-Setup-1.0.0-win-x64.exe`), clean install to `%LocalAppData%\Programs\SoundForge\`, Start Menu & Desktop shortcuts, upgrade over existing install, and uninstall preserving `%LocalAppData%\SoundForge\`. |
+| 5 DSP, 6 hotkeys | Not started. |
 
 Complete Phase 3D first, using an isolated profile:
 

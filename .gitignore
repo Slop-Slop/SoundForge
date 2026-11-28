@@ -9,3 +9,5 @@ TestResults/
 *diag*.txt
 failure.png
 screenshots/
+artifacts/
+installer-output/

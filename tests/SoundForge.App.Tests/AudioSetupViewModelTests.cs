@@ -260,6 +260,57 @@ public sealed class AudioSetupViewModelTests
     }
 
     [Fact]
+    public async Task InitializeWithoutVbCableLeavesVirtualOutputUnselectedInsteadOfPickingSpeakers()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var store = new InMemorySettingsStore(AppSettings.Default);
+        var fakeRouter = new FakeVirtualRouter
+        {
+            CaptureDevices = [new("mic-1", "Realtek Audio Mic", true, AudioDeviceFlow.Capture)],
+            PlaybackDevices = [new("speakers", "Realtek High Definition Audio", true, AudioDeviceFlow.Render)]
+        };
+        var fakeEngine = new FakeAudioEngine();
+
+        using var viewModel = new AudioSetupViewModel(fakeRouter, fakeEngine, store, NullLogger<AudioSetupViewModel>.Instance);
+        await viewModel.InitializeAsync(token);
+
+        Assert.Equal("mic-1", viewModel.SelectedCaptureEndpointId);
+        Assert.Null(viewModel.SelectedVirtualOutputEndpointId);
+        Assert.Null(fakeRouter.SelectedVirtualOutputDeviceId);
+        Assert.False(fakeRouter.IsVirtualOutputReady);
+        Assert.Equal("No virtual output found (install VB-CABLE)", viewModel.VirtualOutputStatus);
+    }
+
+    [Fact]
+    public async Task InitializeDoesNotSilentlyFallbackWhenSavedEndpointsAreMissing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var initialSettings = AppSettings.Default with
+        {
+            OutputEndpointId = "missing-spk",
+            MicrophoneEndpointId = "missing-mic",
+            VirtualOutputEndpointId = "missing-cable"
+        };
+        var store = new InMemorySettingsStore(initialSettings);
+        var fakeRouter = new FakeVirtualRouter
+        {
+            CaptureDevices = [new("mic-other", "Other Mic", true, AudioDeviceFlow.Capture)],
+            PlaybackDevices = [new("cable-in", "CABLE Input (VB-Audio Virtual Cable)", true, AudioDeviceFlow.Render)]
+        };
+        var fakeEngine = new FakeAudioEngine();
+
+        using var viewModel = new AudioSetupViewModel(fakeRouter, fakeEngine, store, NullLogger<AudioSetupViewModel>.Instance);
+        await viewModel.InitializeAsync(token);
+
+        Assert.Null(viewModel.SelectedCaptureEndpointId);
+        Assert.Equal("Saved microphone unavailable", viewModel.CaptureStatus);
+        Assert.Null(viewModel.SelectedVirtualOutputEndpointId);
+        Assert.Equal("Saved virtual output unavailable", viewModel.VirtualOutputStatus);
+        Assert.Null(viewModel.SelectedPhysicalOutputEndpointId);
+        Assert.Equal("Saved physical output unavailable", viewModel.PhysicalOutputStatus);
+    }
+
+    [Fact]
     public async Task TogglingMuteAndVolumesUpdatesRouterAndSavesSettings()
     {
         var token = TestContext.Current.CancellationToken;

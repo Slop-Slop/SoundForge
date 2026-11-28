@@ -37,6 +37,9 @@ public partial class App : Application
             builder.Logging.AddDebug();
 
             var paths = new AppPaths();
+            System.IO.Directory.CreateDirectory(paths.RootDirectory);
+            System.IO.Directory.CreateDirectory(paths.LibraryDirectory);
+            System.IO.Directory.CreateDirectory(paths.LogDirectory);
             builder.Services.AddSingleton(paths);
             builder.Logging.AddProvider(new LocalFileLoggerProvider(paths.LogFilePath));
             builder.Services.AddSingleton<ISettingsStore, JsonSettingsStore>();

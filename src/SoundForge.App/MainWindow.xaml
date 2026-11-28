@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:SoundForge.App.ViewModels"
         xmlns:views="clr-namespace:SoundForge.App.Views"
         Title="SoundForge"
+        Icon="pack://application:,,,/Resources/SoundForge.ico"
         Width="1360"
         Height="860"
         MinWidth="960"

@@ -103,3 +103,26 @@ Final native Windows validation after the acceptance changes: restore succeeded;
 The final UI Automation run launched the actual app, navigated all four sections twice, invoked Stop All, opened/cancelled the importer, changed search, opened/closed category and SoundSet filters, resized and exited cleanly. The settings file retained an output endpoint ID after launch. This confirms app startup and persisted endpoint data, but does not prove renderer restoration, endpoint identity/friendly name, media import in the UI, drag/drop, or physical output. The desktop work area was 1200x800: a 960x640 request resolved to 1200x800, 1280x720 to 1280x800, and the 1920x1080 screenshot exceeded the visible work area. Do not count the latter as fully visually inspected.
 
 Not performed in this pass: UI-driven WAV/MP3/FLAC/OGG/M4A import matrix, category/SoundSet CRUD walkthrough, restart library-content verification, physical device removal/reconnection, WASAPI loopback, genuine drag-and-drop automation, and a new physical listening session. The isolated UIA run did verify live `Ready` output state after startup with a blank profile, navigation, picker cancellation, search/filter controls, and clean shutdown. Screenshot inspection at 1200x800 showed consistent dark surfaces and readable text with no obvious overlap; 1920x1080 remains outside the available work area. The user previously confirmed basic playback manually; this pass did not repeat listening. Long files are decoded into complete float buffers per active clip, so memory use scales with duration and concurrent clips; streaming playback remains a known limitation.
+
+## Windows Desktop Release & Installer
+
+SoundForge packages a self-contained Windows x64 (`win-x64`, .NET 10) desktop build without altering the Debug development workflow:
+
+```powershell
+dotnet publish src\SoundForge.App\SoundForge.App.csproj -c Release -r win-x64 --self-contained true -o artifacts\publish\win-x64
+```
+
+Standard (non-single-file) self-contained deployment is used so WPF native libraries (`PresentationNative_cor3.dll`, `wpfgfx_cor3.dll`), `SQLitePCLRaw` (`e_sqlite3.dll`), and NAudio/NVorbis assemblies sit cleanly beside `SoundForge.App.exe` without single-file extraction caveats.
+
+The per-user installer uses **Inno Setup 6** ([installer/SoundForge.iss](../installer/SoundForge.iss)):
+
+```powershell
+& "$env:LocalAppData\Programs\Inno Setup 6\ISCC.exe" installer\SoundForge.iss
+```
+
+- **Output:** `artifacts\installer\SoundForge-Setup-1.0.0-win-x64.exe`
+- **Install directory:** `%LocalAppData%\Programs\SoundForge\` (`PrivilegesRequired=lowest`, no elevation needed)
+- **Shortcuts:** Start Menu (`SoundForge`) and optional Desktop shortcut (`SoundForge`)
+- **User data separation:** `%LocalAppData%\SoundForge\` (`settings.json`, `soundforge.db`, `Library\`, `Logs\`) is never touched or deleted by install, in-place upgrade, or uninstall.
+- **First-run safety:** Startup creates required data subdirectories automatically; `AudioSetupViewModel` leaves Virtual Output unselected if VB-CABLE is missing (never falling back to physical speakers) and reports unavailable saved endpoints instead of selecting arbitrary replacements.
+- **Latest validation baseline:** Debug build 0 warnings/0 errors; `dotnet test SoundForge.sln -c Debug` passed **108/108** tests (0 skipped); self-contained Release publish, per-user install/shortcut/upgrade/uninstall preservation, and isolated runtime execution verified on Windows 11 x64.
