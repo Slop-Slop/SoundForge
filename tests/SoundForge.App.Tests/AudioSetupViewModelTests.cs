@@ -515,6 +515,10 @@ public sealed class AudioSetupViewModelTests
 
         public Task<Guid> PlayAsync(string path, float volume = 1, CancellationToken cancellationToken = default) =>
             Task.FromResult(Guid.NewGuid());
+        public Task<Guid> PlayAsync(string path, float volume, float playbackSpeed, float pitchSemitones, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Guid.NewGuid());
+        public Task<Guid> PlayAsync(string path, float volume, float playbackSpeed, float pitchSemitones, SoundAudioEffects? effects, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Guid.NewGuid());
 
         public void Pause(Guid id) { }
         public void ResumePlayback(Guid id) { }

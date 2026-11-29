@@ -485,7 +485,7 @@ public sealed partial class SoundboardViewModel : ObservableObject
         {
             ErrorMessage = string.Empty;
             var path = _files.Resolve(tile.Sound.ManagedRelativePath);
-            var id = await _engine.PlayAsync(path, tile.Volume);
+            var id = await _engine.PlayAsync(path, tile.Volume, tile.Sound.PlaybackSpeed, tile.Sound.PitchSemitones, tile.Sound.Effects);
             _instanceSounds[id] = tile.Sound.Id;
             RefreshPlaybackSnapshots();
             Status = $"Playing {tile.Sound.DisplayName}";
@@ -619,6 +619,8 @@ public sealed partial class SoundTileViewModel : ObservableObject
     public string DisplayName => Sound.DisplayName;
     public string Format => Sound.Format;
     public string DurationText => Sound.DurationMilliseconds is long ms ? TimeSpan.FromMilliseconds(ms).ToString(@"m\:ss", CultureInfo.InvariantCulture) : "Duration unavailable";
+    public bool HasAudioAdjustments => !SoundProcessingDefaults.IsIdentity(Sound.PlaybackSpeed, Sound.PitchSemitones) || Sound.Effects.HasActiveEffects;
+    public string AudioAdjustmentText => SoundTileFormatting.FormatAdjustments(Sound.PlaybackSpeed, Sound.PitchSemitones, Sound.Effects);
     public float Volume { get => _volume; set => SetProperty(ref _volume, Math.Clamp(value, 0, 1)); }
     [ObservableProperty] private int _activeInstanceCount;
     public bool IsPlaying => ActiveInstanceCount > 0;
@@ -641,16 +643,21 @@ public sealed partial class ActivePlaybackViewModel : ObservableObject
         Action<Guid> resume, Action<Guid> stop, Action<Guid, float> setVolume)
     {
         Id = instance.Id; _name = name; _state = instance.State.ToString(); _volume = instance.Volume;
+        AudioAdjustmentText = SoundTileFormatting.FormatAdjustments(instance.PlaybackSpeed, instance.PitchSemitones, instance.Effects);
         _pause = pause; _resume = resume; _stop = stop; _setVolume = setVolume;
     }
 
     public Guid Id { get; }
     public string Name { get => _name; private set => SetProperty(ref _name, value); }
+    public string AudioAdjustmentText { get; }
+    public bool HasAudioAdjustments => !string.IsNullOrEmpty(AudioAdjustmentText);
     [ObservableProperty] private string _state;
+    public string StateDisplay => HasAudioAdjustments ? $"{State} · {AudioAdjustmentText}" : State;
     public float Volume { get => _volume; set { if (SetProperty(ref _volume, Math.Clamp(value, 0, 1))) _setVolume(Id, _volume); } }
     public void Update(PlaybackInstance instance, string name)
     {
         State = instance.State.ToString();
+        OnPropertyChanged(nameof(StateDisplay));
         Name = name;
         if (Math.Abs(Volume - instance.Volume) > 0.0001f)
         {
@@ -661,4 +668,34 @@ public sealed partial class ActivePlaybackViewModel : ObservableObject
     [RelayCommand] private void Pause() => _pause(Id);
     [RelayCommand] private void Resume() => _resume(Id);
     [RelayCommand] private void Stop() => _stop(Id);
+}
+
+internal static class SoundTileFormatting
+{
+    public static string FormatAdjustments(float playbackSpeed, float pitchSemitones, SoundAudioEffects? effects = null)
+    {
+        var speed = SoundProcessingDefaults.ClampPlaybackSpeed(playbackSpeed);
+        var pitch = SoundProcessingDefaults.ClampPitchSemitones(pitchSemitones);
+        var parts = new List<string>(4);
+        if (MathF.Abs(speed - SoundProcessingDefaults.DefaultPlaybackSpeed) >= 0.0001f)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{speed:0.00}×"));
+        }
+        if (MathF.Abs(pitch - SoundProcessingDefaults.DefaultPitchSemitones) >= 0.0001f)
+        {
+            parts.Add(pitch > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"+{pitch:0.#} st")
+                : string.Create(CultureInfo.InvariantCulture, $"{pitch:0.#} st"));
+        }
+        if (effects is not null)
+        {
+            if (effects.IsDistortionActive)
+            {
+                parts.Add(effects.DistortionType == DistortionType.Bitcrusher ? "Bitcrusher" : "Distortion");
+            }
+            if (effects.IsReverbActive) parts.Add("Reverb");
+            if (effects.IsDelayActive) parts.Add("Echo");
+        }
+        return string.Join(" · ", parts);
+    }
 }

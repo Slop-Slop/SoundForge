@@ -100,10 +100,28 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
         }
     }
 
-    public async Task<Guid> PlayAsync(string path, float volume = 1, CancellationToken cancellationToken = default)
+    public Task<Guid> PlayAsync(string path, float volume = 1, CancellationToken cancellationToken = default) =>
+        PlayAsync(path, volume, SoundProcessingDefaults.DefaultPlaybackSpeed, SoundProcessingDefaults.DefaultPitchSemitones, null, cancellationToken);
+
+    public Task<Guid> PlayAsync(string path, float volume, float playbackSpeed, float pitchSemitones, CancellationToken cancellationToken = default) =>
+        PlayAsync(path, volume, playbackSpeed, pitchSemitones, null, cancellationToken);
+
+    public async Task<Guid> PlayAsync(
+        string path,
+        float volume,
+        float playbackSpeed,
+        float pitchSemitones,
+        SoundAudioEffects? effects,
+        CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        var clampedSpeed = SoundProcessingDefaults.ClampPlaybackSpeed(playbackSpeed);
+        var clampedPitch = SoundProcessingDefaults.ClampPitchSemitones(pitchSemitones);
+        var normalizedEffects = (effects ?? SoundAudioEffects.Default).Normalize();
         var decoded = await _decoder.DecodeAsync(path, cancellationToken);
+        var processed = SoundProcessingDefaults.IsIdentity(clampedSpeed, clampedPitch) && !normalizedEffects.HasActiveEffects
+            ? decoded
+            : await Task.Run(() => AudioClipProcessor.Process(decoded, clampedSpeed, clampedPitch, normalizedEffects, cancellationToken), cancellationToken);
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -137,7 +155,7 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
             }
 
             var id = Guid.NewGuid();
-            var instance = new PlaybackInstance(id, path, ClipPlaybackState.Playing, Clamp(volume));
+            var instance = new PlaybackInstance(id, path, ClipPlaybackState.Playing, Clamp(volume), clampedSpeed, clampedPitch, normalizedEffects);
             var targets = PlaybackRouteTargets.None;
             if (routePhysical) targets |= PlaybackRouteTargets.Physical;
             if (routeVirtual && _virtualMixer is not null) targets |= PlaybackRouteTargets.Virtual;
@@ -150,12 +168,12 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
 
             if ((targets & PlaybackRouteTargets.Physical) != 0)
             {
-                _mixer.Add(id, decoded, instance.Volume);
+                _mixer.Add(id, processed, instance.Volume);
             }
 
             if ((targets & PlaybackRouteTargets.Virtual) != 0)
             {
-                _virtualMixer!.AddClip(id, decoded, instance.Volume);
+                _virtualMixer!.AddClip(id, processed, instance.Volume);
             }
 
             return id;

@@ -54,7 +54,20 @@ public sealed class CollectionMigrationTests : IDisposable
         await using var versions = await verify.ExecuteReaderAsync(token);
         Assert.True(await versions.ReadAsync(token)); Assert.Equal(1, versions.GetInt32(0));
         Assert.True(await versions.ReadAsync(token)); Assert.Equal(2, versions.GetInt32(0));
+        Assert.True(await versions.ReadAsync(token)); Assert.Equal(3, versions.GetInt32(0));
+        Assert.True(await versions.ReadAsync(token)); Assert.Equal(4, versions.GetInt32(0));
+        Assert.True(await versions.ReadAsync(token)); Assert.Equal(5, versions.GetInt32(0));
         Assert.False(await versions.ReadAsync(token));
+        await versions.DisposeAsync();
+        verify.CommandText = "SELECT PlaybackSpeed, PitchSemitones, ReverbEnabled, DelayEnabled, DistortionEnabled FROM Sounds WHERE Id=$id";
+        verify.Parameters.AddWithValue("$id", soundId.ToString());
+        await using var defaults = await verify.ExecuteReaderAsync(token);
+        Assert.True(await defaults.ReadAsync(token));
+        Assert.Equal(1.0, defaults.GetDouble(0), 3);
+        Assert.Equal(0.0, defaults.GetDouble(1), 3);
+        Assert.Equal(0, defaults.GetInt32(2));
+        Assert.Equal(0, defaults.GetInt32(3));
+        Assert.Equal(0, defaults.GetInt32(4));
     }
 
     public void Dispose()

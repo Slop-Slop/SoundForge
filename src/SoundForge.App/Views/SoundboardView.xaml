@@ -70,7 +70,10 @@
                                             <TextBlock Margin="0,4,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}">
                                                 <Run Text="{Binding DurationText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Format, Mode=OneWay}" />
                                             </TextBlock>
-                                            <TextBlock Margin="0,8,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="PLAY SOUND" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Text="{Binding AudioAdjustmentText, Mode=OneWay}">
+                                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Visible" /><Style.Triggers><DataTrigger Binding="{Binding HasAudioAdjustments}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Margin="0,6,0,0" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="PLAY SOUND" />
                                         </StackPanel>
                                         <Button.ContextMenu>
                                             <ContextMenu>
@@ -80,8 +83,9 @@
                                     </Button>
                                     <DockPanel Grid.Row="1" Margin="4,6,4,0">
                                         <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,7,0" FontSize="10" Foreground="{StaticResource MutedTextBrush}" Text="VOL" />
-                                        <Slider AutomationProperties.Name="Tile volume slider" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Persisted sound volume" />
+                                        <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="5,2" Content="FX" AutomationProperties.Name="Edit speed and pitch" Command="{Binding ManageCommand}" Style="{StaticResource SecondaryButtonStyle}" FontSize="10" ToolTip="Adjust speed, pitch &amp; library details" />
                                         <Button DockPanel.Dock="Right" Margin="5,0,0,0" Padding="5,2" Content="Save" AutomationProperties.Name="Save tile volume" Command="{Binding SaveVolumeCommand}" Style="{StaticResource SecondaryButtonStyle}" FontSize="10" />
+                                        <Slider AutomationProperties.Name="Tile volume slider" Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Persisted sound volume" />
                                     </DockPanel>
                                 </Grid>
                             </Border>
@@ -107,7 +111,7 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Margin="0,2,0,2" FontSize="10" Foreground="{StaticResource AccentBrush}" Text="{Binding State}" />
+                                            <TextBlock Margin="0,2,0,2" FontSize="10" Foreground="{StaticResource AccentBrush}" Text="{Binding StateDisplay}" />
                                             <Slider Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="This playback instance's volume" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">

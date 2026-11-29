@@ -5,6 +5,10 @@ TestResults/
 *.user
 *.suo
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
+settings.json
 *.log
 *diag*.txt
 failure.png

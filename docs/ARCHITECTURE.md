@@ -138,6 +138,32 @@ This follows the vendor's documented playback-to-recording model. SoundForge wil
 
 `AudioPlaybackEngine` captures the active `SoundboardOutputMode` per playback instance ID when `PlayAsync` starts. Changing the mode updates newly triggered clips while allowing active clips to finish cleanly on their original routes. Endpoint readiness is checked strictly for the selected mode via `IVirtualAudioRouter.IsVirtualOutputReady` and physical session state, rejecting missing endpoints without silent fallback. `AppSettings.OutputMode` persists the selection and defaults older `settings.json` files to `Both`.
 
+### Per-Sound Pitch and Playback Speed
+
+Every library `Sound` persists independent `PlaybackSpeed` (`0.5×`–`2.0×`, default `1.0×`) and `PitchSemitones` (`-12`–`+12`, default `0`) settings in SQLite (Schema Migration 3 adds both columns with default values without altering existing sounds, categories, or `SoundSetSounds` memberships).
+
+- `AudioClipProcessor` in `SoundForge.Audio` applies DSP off the real-time audio callback after `IAudioDecoder.DecodeAsync` completes in `AudioPlaybackEngine.PlayAsync`:
+  - **Identity bypass:** When `PlaybackSpeed == 1.0` and `PitchSemitones == 0.0`, the decoded float buffer is passed straight through with zero processing or copy.
+  - **Pitch shift:** Uses NAudio's built-in MIT-licensed `NAudio.Dsp.SmbPitchShifter` independently per stereo channel (2048-point STFT, 16× oversampling, latency-aligned via 1920-frame tail padding and offset trim) so duration is preserved cleanly.
+  - **Playback speed:** Uses NAudio's `NAudio.Dsp.WdlResampler` (`SetRates(sampleRate * speed, sampleRate)`) for continuous varispeed resampling that adjusts duration proportionally and raises/lowers natural pitch without changing playback device sample rate.
+- Because processing executes once per `PlayAsync` call before queueing to `RealtimeMixer` and/or `VirtualMicMixer`, both mixers receive identical processed sample buffers while maintaining independent playback cursors and zero callback DSP allocations. No third-party LGPL package (such as SoundTouch) was added.
+
+### Per-Sound Audio Effects (Stage 1: Reverb & Echo/Delay)
+
+`SoundAudioEffects` in `SoundForge.Core.Models` adds per-sound non-destructive **Reverb** (`ReverbEnabled`, `ReverbRoomSize` `0.10–2.00`, `ReverbDecaySeconds` `0.20–8.00 s`, `ReverbMix`, presets `Small Room`, `Large Room`, `Hall`, `Cathedral`) and **Echo/Delay** (`DelayEnabled`, `DelayMilliseconds` `50–1500 ms`, `DelayFeedback` `0–85%`, `DelayMix`, presets `Slapback`, `Tight Echo`, `Long Echo`, `Ambient Repeat`), persisted in SQLite via Schema Migration 4 (all effects disabled by default for existing entries).
+
+- `AudioClipProcessor` extends the off-callback chain after pitch and speed using NAudio `3.3.0`'s built-in MIT-licensed `DelayEffect` followed by `FdnReverbEffect` on 48 kHz stereo float buffers.
+- Tail handling appends the computed decay/repeat tail (`MaxEffectTailSeconds = 8.0 s` hard safety ceiling), trims trailing silence below `-72 dBFS` (`0.00025f`), and applies a 20 ms cosine fade-out so short clips preserve smooth, click-free tails without unbounded memory growth.
+- Bypassed/zero-mix effects skip DSP work cleanly, and resetting effects never alters Pitch, Speed, Volume, Category, or SoundSet assignments.
+
+### Per-Sound Audio Effects (Stage 2: Distortion & Saturation)
+
+`SoundAudioEffects` in `SoundForge.Core.Models` extends per-sound effects with non-destructive **Distortion / Saturation** (`DistortionEnabled`, `DistortionType` across `SoftClip`, `HardClip`, `Overdrive`, `Saturation`, and `Bitcrusher`, `DistortionDrive` `0–100%`, `DistortionMix` `0–100%`, `BitcrusherBitDepth` `4–16` bits default `8`, `BitcrusherSampleRate` `4,000–48,000 Hz` default `16,000 Hz`, presets `Warm Soft Clip`, `Punchy Hard Clip`, `Crunch Overdrive`, `Tape Saturation`, `Retro Bitcrusher`), persisted in SQLite via Schema Migration 5 (`DistortionEnabled = 0` by default).
+
+- `AudioClipProcessor` inserts Distortion/Saturation right before Echo/Delay and Reverb (`Pitch Shift -> Playback Speed -> Distortion/Saturation -> Echo/Delay -> Reverb`), sanitizing non-finite inputs to zero and clamping outputs strictly to `[-1.0, 1.0]` without altering original buffers.
+- Uses NAudio `3.3.0`'s built-in MIT-licensed `SaturationEffect` (`Cubic` with 4× oversampling for Soft Clip, `HardClip` with 1× oversampling for exact flat ceiling limiting on Hard Clip, `ArcTan` with 4× oversampling for Overdrive, `Tanh` with 4× oversampling for Saturation) and `BitCrusherEffect` (4–16 bit quantization + controlled sample-rate decimation hold with dry/wet blending and pre-drive scaling).
+- Zero new NuGet packages or third-party native codecs were added. Resetting distortion via `ResetDistortion()` leaves Reverb, Echo/Delay, Pitch, Speed, Volume, Category, and SoundSets intact.
+
 ## Interfaces and ownership
 
 The following boundaries will be introduced only as their owning phase needs them:

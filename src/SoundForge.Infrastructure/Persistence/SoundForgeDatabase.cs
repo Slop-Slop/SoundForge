@@ -46,6 +46,54 @@ public sealed class SoundForgeDatabase(AppPaths paths) : IDisposable
                 await migration.ExecuteNonQueryAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
+
+            if (current < 3)
+            {
+                await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+                await using var migration = connection.CreateCommand();
+                migration.Transaction = (SqliteTransaction)transaction;
+                migration.CommandText = "ALTER TABLE Sounds ADD COLUMN PlaybackSpeed REAL NOT NULL DEFAULT 1.0; ALTER TABLE Sounds ADD COLUMN PitchSemitones REAL NOT NULL DEFAULT 0.0; INSERT INTO SchemaMigrations(Version) VALUES(3);";
+                await migration.ExecuteNonQueryAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            if (current < 4)
+            {
+                await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+                await using var migration = connection.CreateCommand();
+                migration.Transaction = (SqliteTransaction)transaction;
+                migration.CommandText = """
+                    ALTER TABLE Sounds ADD COLUMN ReverbEnabled INTEGER NOT NULL DEFAULT 0;
+                    ALTER TABLE Sounds ADD COLUMN ReverbRoomSize REAL NOT NULL DEFAULT 0.75;
+                    ALTER TABLE Sounds ADD COLUMN ReverbDecaySeconds REAL NOT NULL DEFAULT 1.4;
+                    ALTER TABLE Sounds ADD COLUMN ReverbMix REAL NOT NULL DEFAULT 0.30;
+                    ALTER TABLE Sounds ADD COLUMN DelayEnabled INTEGER NOT NULL DEFAULT 0;
+                    ALTER TABLE Sounds ADD COLUMN DelayMilliseconds REAL NOT NULL DEFAULT 300.0;
+                    ALTER TABLE Sounds ADD COLUMN DelayFeedback REAL NOT NULL DEFAULT 0.40;
+                    ALTER TABLE Sounds ADD COLUMN DelayMix REAL NOT NULL DEFAULT 0.35;
+                    INSERT INTO SchemaMigrations(Version) VALUES(4);
+                    """;
+                await migration.ExecuteNonQueryAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            if (current < 5)
+            {
+                await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+                await using var migration = connection.CreateCommand();
+                migration.Transaction = (SqliteTransaction)transaction;
+                migration.CommandText = """
+                    ALTER TABLE Sounds ADD COLUMN DistortionEnabled INTEGER NOT NULL DEFAULT 0;
+                    ALTER TABLE Sounds ADD COLUMN DistortionType INTEGER NOT NULL DEFAULT 0;
+                    ALTER TABLE Sounds ADD COLUMN DistortionDrive REAL NOT NULL DEFAULT 0.35;
+                    ALTER TABLE Sounds ADD COLUMN DistortionMix REAL NOT NULL DEFAULT 0.50;
+                    ALTER TABLE Sounds ADD COLUMN BitcrusherBitDepth INTEGER NOT NULL DEFAULT 8;
+                    ALTER TABLE Sounds ADD COLUMN BitcrusherSampleRate REAL NOT NULL DEFAULT 16000.0;
+                    INSERT INTO SchemaMigrations(Version) VALUES(5);
+                    """;
+                await migration.ExecuteNonQueryAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
         }
         finally { _initializationGate.Release(); }
     }

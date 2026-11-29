@@ -4,7 +4,7 @@
 ; install, upgrade, and uninstall.
 
 #define MyAppName "SoundForge"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "SoundForge"
 #define MyAppDescription "Offline-first Windows soundboard and virtual microphone mixer"
 #define MyAppExeName "SoundForge.App.exe"

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,7 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
     private Task<ImportSummary?>? _activeImport;
     private readonly Dictionary<Guid, Sound> _knownSounds = [];
     private bool _suppressSelectionUpdates;
+    private bool _suppressEffectPresetSync;
     private bool _isDisposed;
     private readonly Dictionary<Guid, string> _integrityErrors = [];
 
@@ -39,6 +41,35 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
         SoundSetFilters.Add(new SoundSetFilterOption(null, "All SoundSets"));
         SelectedCategoryFilter = CategoryFilters[0];
         SelectedSoundSetFilter = SoundSetFilters[0];
+
+        ReverbPresets.Add(new ReverbPresetOption(ReverbPreset.Custom, "Custom"));
+        ReverbPresets.Add(new ReverbPresetOption(ReverbPreset.SmallRoom, "Small Room"));
+        ReverbPresets.Add(new ReverbPresetOption(ReverbPreset.LargeRoom, "Large Room"));
+        ReverbPresets.Add(new ReverbPresetOption(ReverbPreset.Hall, "Hall"));
+        ReverbPresets.Add(new ReverbPresetOption(ReverbPreset.Cathedral, "Cathedral"));
+        _selectedReverbPreset = ReverbPresets.First(x => x.Preset == ReverbPreset.LargeRoom);
+
+        DelayPresets.Add(new DelayPresetOption(DelayPreset.Custom, "Custom"));
+        DelayPresets.Add(new DelayPresetOption(DelayPreset.Slapback, "Slapback"));
+        DelayPresets.Add(new DelayPresetOption(DelayPreset.TightEcho, "Tight Echo"));
+        DelayPresets.Add(new DelayPresetOption(DelayPreset.LongEcho, "Long Echo"));
+        DelayPresets.Add(new DelayPresetOption(DelayPreset.AmbientRepeat, "Ambient Repeat"));
+        _selectedDelayPreset = DelayPresets.First(x => x.Preset == DelayPreset.Custom);
+
+        DistortionTypes.Add(new DistortionTypeOption(DistortionType.SoftClip, "Soft Clip"));
+        DistortionTypes.Add(new DistortionTypeOption(DistortionType.HardClip, "Hard Clip"));
+        DistortionTypes.Add(new DistortionTypeOption(DistortionType.Overdrive, "Overdrive"));
+        DistortionTypes.Add(new DistortionTypeOption(DistortionType.Saturation, "Saturation"));
+        DistortionTypes.Add(new DistortionTypeOption(DistortionType.Bitcrusher, "Bitcrusher"));
+        _selectedDistortionType = DistortionTypes[0];
+
+        DistortionPresets.Add(new DistortionPresetOption(DistortionPreset.Custom, "Custom"));
+        DistortionPresets.Add(new DistortionPresetOption(DistortionPreset.WarmSoftClip, "Warm Soft Clip"));
+        DistortionPresets.Add(new DistortionPresetOption(DistortionPreset.PunchyHardClip, "Punchy Hard Clip"));
+        DistortionPresets.Add(new DistortionPresetOption(DistortionPreset.CrunchOverdrive, "Crunch Overdrive"));
+        DistortionPresets.Add(new DistortionPresetOption(DistortionPreset.TapeSaturation, "Tape Saturation"));
+        DistortionPresets.Add(new DistortionPresetOption(DistortionPreset.RetroBitcrusher, "Retro Bitcrusher"));
+        _selectedDistortionPreset = DistortionPresets[0];
     }
 
     public ObservableCollection<Sound> Sounds { get; } = [];
@@ -46,6 +77,10 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
     public ObservableCollection<SoundSetFilterOption> SoundSetFilters { get; } = [];
     public ObservableCollection<SoundSetMembershipViewModel> SoundSetMemberships { get; } = [];
     public ObservableCollection<string> ImportDetails { get; } = [];
+    public ObservableCollection<ReverbPresetOption> ReverbPresets { get; } = [];
+    public ObservableCollection<DelayPresetOption> DelayPresets { get; } = [];
+    public ObservableCollection<DistortionTypeOption> DistortionTypes { get; } = [];
+    public ObservableCollection<DistortionPresetOption> DistortionPresets { get; } = [];
 
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private CategoryFilterOption? _selectedCategoryFilter;
@@ -54,6 +89,25 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
     [ObservableProperty] private string _renameText = string.Empty;
     [ObservableProperty] private CategoryFilterOption? _selectedCategoryAssignment;
     [ObservableProperty] private float _selectedVolume = 1;
+    [ObservableProperty] private float _selectedPlaybackSpeed = SoundProcessingDefaults.DefaultPlaybackSpeed;
+    [ObservableProperty] private float _selectedPitchSemitones = SoundProcessingDefaults.DefaultPitchSemitones;
+    [ObservableProperty] private bool _isReverbEnabled;
+    [ObservableProperty] private float _reverbRoomSize = SoundAudioEffects.DefaultReverbRoomSize;
+    [ObservableProperty] private float _reverbDecaySeconds = SoundAudioEffects.DefaultReverbDecaySeconds;
+    [ObservableProperty] private float _reverbMix = SoundAudioEffects.DefaultReverbMix;
+    [ObservableProperty] private ReverbPresetOption? _selectedReverbPreset;
+    [ObservableProperty] private bool _isDelayEnabled;
+    [ObservableProperty] private float _delayMilliseconds = SoundAudioEffects.DefaultDelayMilliseconds;
+    [ObservableProperty] private float _delayFeedback = SoundAudioEffects.DefaultDelayFeedback;
+    [ObservableProperty] private float _delayMix = SoundAudioEffects.DefaultDelayMix;
+    [ObservableProperty] private DelayPresetOption? _selectedDelayPreset;
+    [ObservableProperty] private bool _isDistortionEnabled;
+    [ObservableProperty] private DistortionTypeOption? _selectedDistortionType;
+    [ObservableProperty] private DistortionPresetOption? _selectedDistortionPreset;
+    [ObservableProperty] private float _distortionDrive = SoundAudioEffects.DefaultDistortionDrive;
+    [ObservableProperty] private float _distortionMix = SoundAudioEffects.DefaultDistortionMix;
+    [ObservableProperty] private int _bitcrusherBitDepth = SoundAudioEffects.DefaultBitcrusherBitDepth;
+    [ObservableProperty] private float _bitcrusherSampleRate = SoundAudioEffects.DefaultBitcrusherSampleRate;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _status = "Your imported sounds will appear here.";
     [ObservableProperty] private string _errorMessage = string.Empty;
@@ -63,7 +117,45 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
     [ObservableProperty] private int _failedCount;
     [ObservableProperty] private bool _isImporting;
 
+    public static double MinPlaybackSpeedOption => SoundProcessingDefaults.MinPlaybackSpeed;
+    public static double MaxPlaybackSpeedOption => SoundProcessingDefaults.MaxPlaybackSpeed;
+    public static double MinPitchSemitonesOption => SoundProcessingDefaults.MinPitchSemitones;
+    public static double MaxPitchSemitonesOption => SoundProcessingDefaults.MaxPitchSemitones;
+    public static double MinReverbRoomSizeOption => SoundAudioEffects.MinReverbRoomSize;
+    public static double MaxReverbRoomSizeOption => SoundAudioEffects.MaxReverbRoomSize;
+    public static double MinReverbDecayOption => SoundAudioEffects.MinReverbDecaySeconds;
+    public static double MaxReverbDecayOption => SoundAudioEffects.MaxReverbDecaySeconds;
+    public static double MinDelayMsOption => SoundAudioEffects.MinDelayMilliseconds;
+    public static double MaxDelayMsOption => SoundAudioEffects.MaxDelayMilliseconds;
+    public static double MinDelayFeedbackOption => SoundAudioEffects.MinDelayFeedback;
+    public static double MaxDelayFeedbackOption => SoundAudioEffects.MaxDelayFeedback;
+    public static double MinDistortionDriveOption => SoundAudioEffects.MinDistortionDrive;
+    public static double MaxDistortionDriveOption => SoundAudioEffects.MaxDistortionDrive;
+    public static double MinBitcrusherBitDepthOption => SoundAudioEffects.MinBitcrusherBitDepth;
+    public static double MaxBitcrusherBitDepthOption => SoundAudioEffects.MaxBitcrusherBitDepth;
+    public static double MinBitcrusherSampleRateOption => SoundAudioEffects.MinBitcrusherSampleRate;
+    public static double MaxBitcrusherSampleRateOption => SoundAudioEffects.MaxBitcrusherSampleRate;
+    public bool IsBitcrusherSelected => SelectedDistortionType?.Type == DistortionType.Bitcrusher;
     public string DeleteActionText => SelectedSound?.IsAvailable == false ? "Remove unavailable entry" : "Delete sound";
+    public string ReverbRoomSizeText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampRoomSize(ReverbRoomSize):0.00}×");
+    public string ReverbDecayText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampDecaySeconds(ReverbDecaySeconds):0.00} s");
+    public string ReverbMixText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampMix(ReverbMix, SoundAudioEffects.DefaultReverbMix):P0}");
+    public string DelayMsText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampDelayMilliseconds(DelayMilliseconds):0} ms");
+    public string DelayFeedbackText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampDelayFeedback(DelayFeedback):P0}");
+    public string DelayMixText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampMix(DelayMix, SoundAudioEffects.DefaultDelayMix):P0}");
+    public string DistortionDriveText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampDistortionDrive(DistortionDrive):P0}");
+    public string DistortionMixText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampMix(DistortionMix, SoundAudioEffects.DefaultDistortionMix):P0}");
+    public string BitcrusherBitDepthText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampBitcrusherBitDepth(BitcrusherBitDepth)}-bit");
+    public string BitcrusherSampleRateText => string.Create(CultureInfo.InvariantCulture, $"{SoundAudioEffects.ClampBitcrusherSampleRate(BitcrusherSampleRate) / 1000.0:0.#} kHz");
+    public string SelectedSpeedText => string.Create(CultureInfo.InvariantCulture, $"{SoundProcessingDefaults.ClampPlaybackSpeed(SelectedPlaybackSpeed):0.00}×");
+    public string SelectedPitchText => SoundProcessingDefaults.ClampPitchSemitones(SelectedPitchSemitones) switch
+    {
+        > 0.05f => string.Create(CultureInfo.InvariantCulture, $"+{SoundProcessingDefaults.ClampPitchSemitones(SelectedPitchSemitones):0.#} st"),
+        var p => string.Create(CultureInfo.InvariantCulture, $"{p:0.#} st")
+    };
+    public string AdjustedDurationText => SelectedSound?.DurationMilliseconds is long ms
+        ? TimeSpan.FromMilliseconds(Math.Max(1, Math.Round(ms / (double)SoundProcessingDefaults.ClampPlaybackSpeed(SelectedPlaybackSpeed)))).ToString(@"m\:ss", CultureInfo.InvariantCulture)
+        : "—";
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -172,6 +264,7 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
                 if (SelectedSound is not null) SelectedSound = Sounds.FirstOrDefault(x => x.Id == SelectedSound.Id);
                 if (SelectedSound is null && Sounds.Count > 0) SelectedSound = Sounds[0];
                 _suppressSelectionUpdates = false;
+                if (!_isDisposed && SelectedSound is not null) _ = ReloadMembershipsAsync();
                 Status = $"{Sounds.Count} sound{(Sounds.Count == 1 ? string.Empty : "s")} in library";
             }, token);
         }
@@ -312,6 +405,150 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
     }
 
     [RelayCommand]
+    private async Task SaveAudioAdjustmentsAsync()
+    {
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            var speed = SoundProcessingDefaults.ClampPlaybackSpeed(SelectedPlaybackSpeed);
+            var pitch = SoundProcessingDefaults.ClampPitchSemitones(SelectedPitchSemitones);
+            await _library.SetAudioAdjustmentsAsync(sound.Id, speed, pitch);
+            _knownSounds[sound.Id] = sound with { PlaybackSpeed = speed, PitchSemitones = pitch };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync("speed and pitch update");
+            Status = $"Saved {SelectedSpeedText}, {SelectedPitchText} for {sound.DisplayName}.";
+        }
+        catch (Exception exception) { LogFailure(exception, "save speed and pitch", sound.Id.ToString()); ErrorMessage = $"Speed and pitch could not be saved: {exception.Message}"; }
+    }
+
+    [RelayCommand]
+    private async Task ResetSpeedAsync()
+    {
+        SelectedPlaybackSpeed = SoundProcessingDefaults.DefaultPlaybackSpeed;
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            await _library.SetPlaybackSpeedAsync(sound.Id, SoundProcessingDefaults.DefaultPlaybackSpeed);
+            _knownSounds[sound.Id] = sound with { PlaybackSpeed = SoundProcessingDefaults.DefaultPlaybackSpeed };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync("speed reset");
+            Status = $"Reset playback speed for {sound.DisplayName}.";
+        }
+        catch (Exception exception) { LogFailure(exception, "reset playback speed", sound.Id.ToString()); ErrorMessage = $"Playback speed could not be reset: {exception.Message}"; }
+    }
+
+    [RelayCommand]
+    private async Task ResetPitchAsync()
+    {
+        SelectedPitchSemitones = SoundProcessingDefaults.DefaultPitchSemitones;
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            await _library.SetPitchSemitonesAsync(sound.Id, SoundProcessingDefaults.DefaultPitchSemitones);
+            _knownSounds[sound.Id] = sound with { PitchSemitones = SoundProcessingDefaults.DefaultPitchSemitones };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync("pitch reset");
+            Status = $"Reset pitch shift for {sound.DisplayName}.";
+        }
+        catch (Exception exception) { LogFailure(exception, "reset pitch shift", sound.Id.ToString()); ErrorMessage = $"Pitch shift could not be reset: {exception.Message}"; }
+    }
+
+    [RelayCommand]
+    private async Task ResetAudioAdjustmentsAsync()
+    {
+        SelectedPlaybackSpeed = SoundProcessingDefaults.DefaultPlaybackSpeed;
+        SelectedPitchSemitones = SoundProcessingDefaults.DefaultPitchSemitones;
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            await _library.ResetAudioAdjustmentsAsync(sound.Id);
+            _knownSounds[sound.Id] = sound with
+            {
+                PlaybackSpeed = SoundProcessingDefaults.DefaultPlaybackSpeed,
+                PitchSemitones = SoundProcessingDefaults.DefaultPitchSemitones
+            };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync("speed and pitch reset");
+            Status = $"Reset speed and pitch for {sound.DisplayName}.";
+        }
+        catch (Exception exception) { LogFailure(exception, "reset speed and pitch", sound.Id.ToString()); ErrorMessage = $"Speed and pitch could not be reset: {exception.Message}"; }
+    }
+
+    [RelayCommand]
+    private async Task SaveEffectsAsync()
+    {
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            var effects = BuildEffects();
+            await _library.SetEffectsAsync(sound.Id, effects);
+            _knownSounds[sound.Id] = sound with { Effects = effects };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync("effects update");
+            Status = $"Saved audio effects for {sound.DisplayName}.";
+        }
+        catch (Exception exception) { LogFailure(exception, "save audio effects", sound.Id.ToString()); ErrorMessage = $"Effects could not be saved: {exception.Message}"; }
+    }
+
+    [RelayCommand]
+    private Task ResetReverbAsync() =>
+        ResetEffectSectionAsync(fx => fx.ResetReverb(), "reverb reset", "Reverb");
+
+    [RelayCommand]
+    private Task ResetDelayAsync() =>
+        ResetEffectSectionAsync(fx => fx.ResetDelay(), "echo/delay reset", "Echo/Delay");
+
+    [RelayCommand]
+    private Task ResetDistortionAsync() =>
+        ResetEffectSectionAsync(fx => fx.ResetDistortion(), "distortion reset", "Distortion");
+
+    private async Task ResetEffectSectionAsync(
+        Func<SoundAudioEffects, SoundAudioEffects> transform,
+        string notifyOperation,
+        string label)
+    {
+        var updated = transform(BuildEffects());
+        ApplyEffectsToProperties(updated);
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            await _library.SetEffectsAsync(sound.Id, updated);
+            _knownSounds[sound.Id] = sound with { Effects = updated };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync(notifyOperation);
+            Status = $"Reset {label.ToLowerInvariant()} for {sound.DisplayName}.";
+        }
+        catch (Exception exception)
+        {
+            LogFailure(exception, $"reset {label.ToLowerInvariant()}", sound.Id.ToString());
+            ErrorMessage = $"{label} could not be reset: {exception.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ResetEffectsAsync()
+    {
+        ApplyEffectsToProperties(SoundAudioEffects.Default);
+        var sound = SelectedSound;
+        if (sound is null) return;
+        try
+        {
+            await _library.ResetEffectsAsync(sound.Id);
+            _knownSounds[sound.Id] = sound with { Effects = SoundAudioEffects.Default };
+            await RefreshAsync();
+            await NotifyLibraryChangedAsync("effects reset");
+            Status = $"Reset all effects for {sound.DisplayName}.";
+        }
+        catch (Exception exception) { LogFailure(exception, "reset effects", sound.Id.ToString()); ErrorMessage = $"Effects could not be reset: {exception.Message}"; }
+    }
+
+    [RelayCommand]
     private async Task AssignCategoryAsync(CategoryFilterOption? category)
     {
         var sound = SelectedSound;
@@ -335,7 +572,14 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
         var sound = SelectedSound;
         if (sound is null) return;
         if (!sound.IsAvailable) { ErrorMessage = $"{sound.DisplayName} is unavailable: {sound.AvailabilityError}. Remove this broken library entry or restore its managed file."; return; }
-        try { await _engine.PlayAsync(_files.Resolve(sound.ManagedRelativePath), sound.Volume); Status = $"Playing {sound.DisplayName}."; }
+        try
+        {
+            var speed = SoundProcessingDefaults.ClampPlaybackSpeed(SelectedPlaybackSpeed);
+            var pitch = SoundProcessingDefaults.ClampPitchSemitones(SelectedPitchSemitones);
+            var effects = BuildEffects();
+            await _engine.PlayAsync(_files.Resolve(sound.ManagedRelativePath), SelectedVolume, speed, pitch, effects);
+            Status = $"Previewing {sound.DisplayName} ({SelectedSpeedText}, {SelectedPitchText}).";
+        }
         catch (Exception exception) { LogFailure(exception, "play library sound", sound.Id.ToString()); ErrorMessage = $"Could not play {sound.DisplayName}: {exception.Message}"; }
     }
 
@@ -393,11 +637,240 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(DeleteActionText));
         RenameText = value?.DisplayName ?? string.Empty;
         SelectedVolume = value?.Volume ?? 1;
+        SelectedPlaybackSpeed = value?.PlaybackSpeed ?? SoundProcessingDefaults.DefaultPlaybackSpeed;
+        SelectedPitchSemitones = value?.PitchSemitones ?? SoundProcessingDefaults.DefaultPitchSemitones;
+        ApplyEffectsToProperties(value?.Effects ?? SoundAudioEffects.Default);
+        OnPropertyChanged(nameof(AdjustedDurationText));
         SelectedCategoryAssignment = value is null
             ? CategoryFilters.FirstOrDefault()
             : CategoryFilters.FirstOrDefault(x => x.Id == value.CategoryId && !x.IsUncategorized && x.Name != "All categories")
               ?? CategoryFilters.FirstOrDefault(x => x.IsUncategorized);
         if (!_suppressSelectionUpdates) _ = ReloadMembershipsAsync();
+    }
+
+    partial void OnSelectedPlaybackSpeedChanged(float value)
+    {
+        OnPropertyChanged(nameof(SelectedSpeedText));
+        OnPropertyChanged(nameof(AdjustedDurationText));
+    }
+
+    partial void OnSelectedPitchSemitonesChanged(float value) => OnPropertyChanged(nameof(SelectedPitchText));
+
+    partial void OnSelectedReverbPresetChanged(ReverbPresetOption? value)
+    {
+        if (_suppressEffectPresetSync || value is null || value.Preset == ReverbPreset.Custom) return;
+        var (room, decay, mix) = SoundAudioEffects.GetReverbPresetValues(value.Preset);
+        _suppressEffectPresetSync = true;
+        try
+        {
+            IsReverbEnabled = true;
+            ReverbRoomSize = room;
+            ReverbDecaySeconds = decay;
+            ReverbMix = mix;
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
+    }
+
+    partial void OnReverbRoomSizeChanged(float value)
+    {
+        OnPropertyChanged(nameof(ReverbRoomSizeText));
+        SyncDetectedReverbPreset();
+    }
+
+    partial void OnReverbDecaySecondsChanged(float value)
+    {
+        OnPropertyChanged(nameof(ReverbDecayText));
+        SyncDetectedReverbPreset();
+    }
+
+    partial void OnReverbMixChanged(float value)
+    {
+        OnPropertyChanged(nameof(ReverbMixText));
+        SyncDetectedReverbPreset();
+    }
+
+    partial void OnSelectedDelayPresetChanged(DelayPresetOption? value)
+    {
+        if (_suppressEffectPresetSync || value is null || value.Preset == DelayPreset.Custom) return;
+        var (ms, feedback, mix) = SoundAudioEffects.GetDelayPresetValues(value.Preset);
+        _suppressEffectPresetSync = true;
+        try
+        {
+            IsDelayEnabled = true;
+            DelayMilliseconds = ms;
+            DelayFeedback = feedback;
+            DelayMix = mix;
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
+    }
+
+    partial void OnDelayMillisecondsChanged(float value)
+    {
+        OnPropertyChanged(nameof(DelayMsText));
+        SyncDetectedDelayPreset();
+    }
+
+    partial void OnDelayFeedbackChanged(float value)
+    {
+        OnPropertyChanged(nameof(DelayFeedbackText));
+        SyncDetectedDelayPreset();
+    }
+
+    partial void OnDelayMixChanged(float value)
+    {
+        OnPropertyChanged(nameof(DelayMixText));
+        SyncDetectedDelayPreset();
+    }
+
+    partial void OnSelectedDistortionPresetChanged(DistortionPresetOption? value)
+    {
+        if (_suppressEffectPresetSync || value is null || value.Preset == DistortionPreset.Custom) return;
+        var (type, drive, mix, bits, rate) = SoundAudioEffects.GetDistortionPresetValues(value.Preset);
+        _suppressEffectPresetSync = true;
+        try
+        {
+            IsDistortionEnabled = true;
+            SelectedDistortionType = DistortionTypes.FirstOrDefault(t => t.Type == type) ?? DistortionTypes[0];
+            DistortionDrive = drive;
+            DistortionMix = mix;
+            BitcrusherBitDepth = bits;
+            BitcrusherSampleRate = rate;
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
+        OnPropertyChanged(nameof(IsBitcrusherSelected));
+    }
+
+    partial void OnSelectedDistortionTypeChanged(DistortionTypeOption? value)
+    {
+        OnPropertyChanged(nameof(IsBitcrusherSelected));
+        SyncDetectedDistortionPreset();
+    }
+
+    partial void OnDistortionDriveChanged(float value)
+    {
+        OnPropertyChanged(nameof(DistortionDriveText));
+        SyncDetectedDistortionPreset();
+    }
+
+    partial void OnDistortionMixChanged(float value)
+    {
+        OnPropertyChanged(nameof(DistortionMixText));
+        SyncDetectedDistortionPreset();
+    }
+
+    partial void OnBitcrusherBitDepthChanged(int value)
+    {
+        OnPropertyChanged(nameof(BitcrusherBitDepthText));
+        SyncDetectedDistortionPreset();
+    }
+
+    partial void OnBitcrusherSampleRateChanged(float value)
+    {
+        OnPropertyChanged(nameof(BitcrusherSampleRateText));
+        SyncDetectedDistortionPreset();
+    }
+
+    private SoundAudioEffects BuildEffects() => new SoundAudioEffects(
+        IsReverbEnabled,
+        ReverbRoomSize,
+        ReverbDecaySeconds,
+        ReverbMix,
+        IsDelayEnabled,
+        DelayMilliseconds,
+        DelayFeedback,
+        DelayMix,
+        IsDistortionEnabled,
+        SelectedDistortionType?.Type ?? DistortionType.SoftClip,
+        DistortionDrive,
+        DistortionMix,
+        BitcrusherBitDepth,
+        BitcrusherSampleRate).Normalize();
+
+    private void ApplyEffectsToProperties(SoundAudioEffects effects)
+    {
+        var normalized = effects.Normalize();
+        _suppressEffectPresetSync = true;
+        try
+        {
+            IsReverbEnabled = normalized.ReverbEnabled;
+            ReverbRoomSize = normalized.ReverbRoomSize;
+            ReverbDecaySeconds = normalized.ReverbDecaySeconds;
+            ReverbMix = normalized.ReverbMix;
+            SelectedReverbPreset = ReverbPresets.FirstOrDefault(p => p.Preset == normalized.DetectReverbPreset()) ?? ReverbPresets[0];
+
+            IsDelayEnabled = normalized.DelayEnabled;
+            DelayMilliseconds = normalized.DelayMilliseconds;
+            DelayFeedback = normalized.DelayFeedback;
+            DelayMix = normalized.DelayMix;
+            SelectedDelayPreset = DelayPresets.FirstOrDefault(p => p.Preset == normalized.DetectDelayPreset()) ?? DelayPresets[0];
+
+            IsDistortionEnabled = normalized.DistortionEnabled;
+            SelectedDistortionType = DistortionTypes.FirstOrDefault(t => t.Type == normalized.DistortionType) ?? DistortionTypes[0];
+            DistortionDrive = normalized.DistortionDrive;
+            DistortionMix = normalized.DistortionMix;
+            BitcrusherBitDepth = normalized.BitcrusherBitDepth;
+            BitcrusherSampleRate = normalized.BitcrusherSampleRate;
+            SelectedDistortionPreset = DistortionPresets.FirstOrDefault(p => p.Preset == normalized.DetectDistortionPreset()) ?? DistortionPresets[0];
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
+        OnPropertyChanged(nameof(IsBitcrusherSelected));
+    }
+
+    private void SyncDetectedReverbPreset()
+    {
+        if (_suppressEffectPresetSync) return;
+        _suppressEffectPresetSync = true;
+        try
+        {
+            var detected = BuildEffects().DetectReverbPreset();
+            SelectedReverbPreset = ReverbPresets.FirstOrDefault(p => p.Preset == detected) ?? ReverbPresets[0];
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
+    }
+
+    private void SyncDetectedDelayPreset()
+    {
+        if (_suppressEffectPresetSync) return;
+        _suppressEffectPresetSync = true;
+        try
+        {
+            var detected = BuildEffects().DetectDelayPreset();
+            SelectedDelayPreset = DelayPresets.FirstOrDefault(p => p.Preset == detected) ?? DelayPresets[0];
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
+    }
+
+    private void SyncDetectedDistortionPreset()
+    {
+        if (_suppressEffectPresetSync) return;
+        _suppressEffectPresetSync = true;
+        try
+        {
+            var detected = BuildEffects().DetectDistortionPreset();
+            SelectedDistortionPreset = DistortionPresets.FirstOrDefault(p => p.Preset == detected) ?? DistortionPresets[0];
+        }
+        finally
+        {
+            _suppressEffectPresetSync = false;
+        }
     }
 
     private void LogFailure(Exception exception, string operation, string context = "")
@@ -469,6 +942,10 @@ public sealed partial class AudioLibraryViewModel : ObservableObject, IDisposabl
 
 public sealed record CategoryFilterOption(Guid? Id, string Name, bool IsUncategorized = false);
 public sealed record SoundSetFilterOption(Guid? Id, string Name);
+public sealed record ReverbPresetOption(ReverbPreset Preset, string Name);
+public sealed record DelayPresetOption(DelayPreset Preset, string Name);
+public sealed record DistortionTypeOption(DistortionType Type, string Name);
+public sealed record DistortionPresetOption(DistortionPreset Preset, string Name);
 
 public sealed class SoundSetMembershipViewModel : ObservableObject
 {
