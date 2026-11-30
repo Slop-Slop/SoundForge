@@ -55,6 +55,34 @@ public sealed class MainWindowViewModelTests
         }
     }
 
+    [Fact]
+    public async Task ThemeSwitchPersistsSelectionAndPreservesUnrelatedSettingsAndPage()
+    {
+        var initial = AppSettings.Default with
+        {
+            LastPage = NavigationPage.AudioLibrary,
+            OutputEndpointId = "speakers-id",
+            OutputMode = SoundboardOutputMode.PhysicalOnly,
+            Theme = AppTheme.Light
+        };
+        var store = new InMemorySettingsStore(initial);
+        var viewModel = CreateViewModel(store);
+        await viewModel.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppTheme.Light, viewModel.CurrentTheme);
+        Assert.True(viewModel.IsLightTheme);
+        Assert.False(viewModel.IsDarkTheme);
+
+        await viewModel.ToggleThemeCommand.ExecuteAsync(null);
+
+        Assert.Equal(AppTheme.Dark, viewModel.CurrentTheme);
+        Assert.True(viewModel.IsDarkTheme);
+        Assert.Equal(NavigationPage.AudioLibrary, viewModel.CurrentPage.Page);
+        Assert.Equal(AppTheme.Dark, store.SavedSettings?.Theme);
+        Assert.Equal("speakers-id", store.SavedSettings?.OutputEndpointId);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, store.SavedSettings?.OutputMode);
+    }
+
     private static MainWindowViewModel CreateViewModel(ISettingsStore store) => new(
         store,
         NullLogger<MainWindowViewModel>.Instance);

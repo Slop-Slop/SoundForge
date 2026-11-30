@@ -4,12 +4,13 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using SoundForge.Core.Interfaces;
 using SoundForge.Core.Models;
+using SoundForge.App.Services;
 using SoundForge.Audio.Playback;
 using SoundForge.Infrastructure.FileStorage;
 
 namespace SoundForge.App.ViewModels;
 
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
     private readonly ISettingsStore _settingsStore;
     private readonly ILogger<MainWindowViewModel> _logger;
@@ -74,12 +75,45 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _isWindowMaximized;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDarkTheme))]
+    [NotifyPropertyChangedFor(nameof(IsLightTheme))]
+    [NotifyPropertyChangedFor(nameof(CurrentThemeDisplayName))]
+    [NotifyPropertyChangedFor(nameof(CurrentThemeShortName))]
+    private AppTheme _currentTheme = AppTheme.Dark;
+
+    private readonly SemaphoreSlim _settingsSync = new(1, 1);
+
+    public bool IsDarkTheme
+    {
+        get => CurrentTheme == AppTheme.Dark;
+        set { if (value && CurrentTheme != AppTheme.Dark) _ = SetThemeAsync(AppTheme.Dark); }
+    }
+
+    public bool IsLightTheme
+    {
+        get => CurrentTheme == AppTheme.Light;
+        set { if (value && CurrentTheme != AppTheme.Light) _ = SetThemeAsync(AppTheme.Light); }
+    }
+
+    public string CurrentThemeDisplayName => CurrentTheme == AppTheme.Light
+        ? "Arcade Day Shift (Light)"
+        : "Arcade After Hours (Dark)";
+
+    public string CurrentThemeShortName => CurrentTheme == AppTheme.Light
+        ? "Light Mode"
+        : "Dark Mode";
+
+    partial void OnCurrentThemeChanged(AppTheme value) => ThemeManager.ApplyTheme(value);
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         _settings = (await _settingsStore.LoadAsync(cancellationToken)).Normalize();
         WindowWidth = _settings.WindowWidth;
         WindowHeight = _settings.WindowHeight;
         IsWindowMaximized = _settings.IsWindowMaximized;
+        CurrentTheme = _settings.Theme;
+        ThemeManager.ApplyTheme(_settings.Theme);
         NavigateTo(_settings.LastPage);
         if (AudioTest is not null) await AudioTest.RefreshAsync();
         if (Library is not null) await Library.InitializeAsync(cancellationToken);
@@ -101,31 +135,73 @@ public sealed partial class MainWindowViewModel : ObservableObject
         bool isMaximized,
         CancellationToken cancellationToken = default)
     {
-        var current = (await _settingsStore.LoadAsync(cancellationToken)).Normalize();
         var selection = Soundboard?.GetSelection() ?? (null, null, false);
-        var updated = (current with
-        {
-            LastPage = CurrentPage.Page,
-            WindowWidth = width,
-            WindowHeight = height,
-            IsWindowMaximized = isMaximized,
-            LastCategoryId = selection.Item1,
-            LastSoundSetId = selection.Item2,
-            LastSelectionIsSoundSet = selection.Item3
-        }).Normalize();
-        await _settingsStore.SaveAsync(updated, cancellationToken);
-        _settings = updated;
+        var updated = await PersistSettingsUpdateAsync(
+            current => current with
+            {
+                LastPage = CurrentPage.Page,
+                WindowWidth = width,
+                WindowHeight = height,
+                IsWindowMaximized = isMaximized,
+                LastCategoryId = selection.Item1,
+                LastSoundSetId = selection.Item2,
+                LastSelectionIsSoundSet = selection.Item3,
+                Theme = CurrentTheme
+            },
+            cancellationToken);
+
         WindowWidth = updated.WindowWidth;
         WindowHeight = updated.WindowHeight;
         IsWindowMaximized = updated.IsWindowMaximized;
     }
 
-    private async Task PersistOutputEndpointAsync(string endpointId)
+    [RelayCommand]
+    private Task ToggleThemeAsync() =>
+        SetThemeAsync(CurrentTheme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark);
+
+    [RelayCommand]
+    public async Task SetThemeAsync(AppTheme theme)
     {
-        var current = (await _settingsStore.LoadAsync()).Normalize();
-        var updated = current with { OutputEndpointId = endpointId };
-        await _settingsStore.SaveAsync(updated);
-        _settings = updated;
+        var normalized = Enum.IsDefined(theme) ? theme : AppTheme.Dark;
+        if (CurrentTheme != normalized)
+        {
+            CurrentTheme = normalized;
+        }
+        else
+        {
+            ThemeManager.ApplyTheme(normalized);
+        }
+
+        try
+        {
+            await PersistSettingsUpdateAsync(current => current with { Theme = normalized });
+        }
+        catch (Exception exception)
+        {
+            LogThemePersistenceFailure(_logger, exception);
+        }
+    }
+
+    private Task PersistOutputEndpointAsync(string endpointId) =>
+        PersistSettingsUpdateAsync(current => current with { OutputEndpointId = endpointId });
+
+    private async Task<AppSettings> PersistSettingsUpdateAsync(
+        Func<AppSettings, AppSettings> updater,
+        CancellationToken cancellationToken = default)
+    {
+        await _settingsSync.WaitAsync(cancellationToken);
+        try
+        {
+            var current = (await _settingsStore.LoadAsync(cancellationToken)).Normalize();
+            var updated = updater(current).Normalize();
+            await _settingsStore.SaveAsync(updated, cancellationToken);
+            _settings = updated;
+            return updated;
+        }
+        finally
+        {
+            _settingsSync.Release();
+        }
     }
 
     public async Task<ImportSummary?> ImportFilesAsync(IEnumerable<string> paths, CancellationToken cancellationToken = default)
@@ -151,6 +227,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         Library?.Dispose();
         AudioSetup?.Dispose();
+        _settingsSync.Dispose();
     }
 
     private void ManageSound(Sound sound)
@@ -210,4 +287,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [LoggerMessage(EventId = 2003, Level = LogLevel.Error, Message = "Could not refresh library filters after navigation.")]
     private static partial void LogLibraryFilterRefreshFailure(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 2004, Level = LogLevel.Warning, Message = "Could not save theme preference.")]
+    private static partial void LogThemePersistenceFailure(ILogger logger, Exception exception);
 }

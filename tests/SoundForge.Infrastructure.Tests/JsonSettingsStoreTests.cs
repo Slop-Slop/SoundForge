@@ -43,6 +43,28 @@ public sealed class JsonSettingsStoreTests : IDisposable
         var loaded = await CreateStore().LoadAsync(TestContext.Current.CancellationToken);
         Assert.Null(loaded.OutputEndpointId);
         Assert.Equal(SoundboardOutputMode.Both, loaded.OutputMode);
+        Assert.Equal(AppTheme.Dark, loaded.Theme);
+    }
+
+    [Fact]
+    public async Task SaveAndLoadPreservesLightThemeWithoutDroppingOtherSettings()
+    {
+        var store = CreateStore();
+        var original = AppSettings.Default with
+        {
+            LastPage = NavigationPage.AudioSetup,
+            OutputEndpointId = "endpoint-123",
+            OutputMode = SoundboardOutputMode.VirtualOnly,
+            Theme = AppTheme.Light
+        };
+
+        await store.SaveAsync(original, TestContext.Current.CancellationToken);
+        var loaded = await store.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(AppTheme.Light, loaded.Theme);
+        Assert.Equal(NavigationPage.AudioSetup, loaded.LastPage);
+        Assert.Equal("endpoint-123", loaded.OutputEndpointId);
+        Assert.Equal(SoundboardOutputMode.VirtualOnly, loaded.OutputMode);
     }
 
     [Fact]

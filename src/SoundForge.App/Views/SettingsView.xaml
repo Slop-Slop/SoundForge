@@ -1,0 +1,432 @@
+<UserControl x:Class="SoundForge.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- Console Theme Option Card Style -->
+        <Style x:Key="ThemeCardRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource MainTextBrush}" />
+            <Setter Property="Background" Value="{DynamicResource RaisedSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="CardBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1,1,1,2"
+                                CornerRadius="4"
+                                Padding="13,11">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Rectangle x:Name="LedMark"
+                                           Grid.Column="0"
+                                           Width="8" Height="8"
+                                           RadiusX="1" RadiusY="1"
+                                           Margin="0,0,10,0"
+                                           Fill="{DynamicResource MutedTextBrush}"
+                                           VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                                <Border x:Name="ActiveBadge"
+                                        Grid.Column="2"
+                                        Margin="10,0,0,0"
+                                        CornerRadius="2"
+                                        Padding="7,3"
+                                        Background="{DynamicResource SurfaceBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1"
+                                        VerticalAlignment="Center">
+                                    <TextBlock x:Name="BadgeLabel"
+                                               FontFamily="{StaticResource Font.Telemetry}"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               Text="INACTIVE" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CardBorder" Property="Background" Value="{DynamicResource PrimaryAccentTintBrush}" />
+                                <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}" />
+                                <Setter TargetName="LedMark" Property="Fill" Value="{DynamicResource PrimaryAccentBrush}" />
+                                <Setter TargetName="ActiveBadge" Property="Background" Value="{DynamicResource PrimaryAccentBrush}" />
+                                <Setter TargetName="ActiveBadge" Property="BorderBrush" Value="{DynamicResource PrimaryAccentPressedBrush}" />
+                                <Setter TargetName="BadgeLabel" Property="Text" Value="ACTIVE" />
+                                <Setter TargetName="BadgeLabel" Property="Foreground" Value="{DynamicResource TextOnPrimaryAccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,4,0">
+
+            <!-- Group 01: Console Appearance & Theme -->
+            <TextBlock Text="01 // CONSOLE APPEARANCE"
+                       Style="{StaticResource SectionHeadingStyle}"
+                       Margin="2,0,0,7" />
+
+            <Border Margin="0,0,0,16"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <StackPanel>
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,12">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="12,0,0,0"
+                                    Background="{DynamicResource DarkHardwareBrush}"
+                                    BorderBrush="{DynamicResource PrimaryAccentBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="10,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource DarkHardwareTextBrush}"
+                                           Text="{Binding CurrentThemeDisplayName}" />
+                            </Border>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Display}"
+                                           FontSize="14.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource MainTextBrush}"
+                                           Text="Display Theme" />
+                                <TextBlock Margin="0,2,0,0"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Text="Switch immediately between Dark and Light hardware console skins without interrupting playback or state."
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Margin="16,13">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <RadioButton Grid.Column="0"
+                                     GroupName="AppThemeSettingsGroup"
+                                     AutomationProperties.Name="Dark Mode"
+                                     IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
+                                     Style="{StaticResource ThemeCardRadioStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Moon}"
+                                      Stroke="{DynamicResource PrimaryAccentBrush}"
+                                      StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="16" Height="16" Stretch="Uniform"
+                                      Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <StackPanel>
+                                    <TextBlock FontFamily="{StaticResource Font.Display}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Dark Mode" />
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Arcade After Hours" />
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton Grid.Column="2"
+                                     GroupName="AppThemeSettingsGroup"
+                                     AutomationProperties.Name="Light Mode"
+                                     IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
+                                     Style="{StaticResource ThemeCardRadioStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Sun}"
+                                      Stroke="{DynamicResource ActionAccentBrush}"
+                                      StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="16" Height="16" Stretch="Uniform"
+                                      Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <StackPanel>
+                                    <TextBlock FontFamily="{StaticResource Font.Display}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Light Mode" />
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Arcade Day Shift" />
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Group 02: Workspace & Window Persistence -->
+            <TextBlock Text="02 // WORKSPACE &amp; WINDOW STATE"
+                       Style="{StaticResource SectionHeadingStyle}"
+                       Margin="2,0,0,7" />
+
+            <Border Margin="0,0,0,16"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <StackPanel>
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,12">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="12,0,0,0"
+                                    Background="{DynamicResource ReadyTintBrush}"
+                                    BorderBrush="{DynamicResource ReadyBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="9,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource ReadyBrush}"
+                                           Text="{Binding CurrentPage.Status}" />
+                            </Border>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Display}"
+                                           FontSize="14.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource MainTextBrush}"
+                                           Text="Application Preferences" />
+                                <TextBlock Margin="0,2,0,0"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           Text="{Binding CurrentPage.Description}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="12,0,0,0"
+                                    Background="{DynamicResource DarkHardwareBrush}"
+                                    BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="10,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Typography.NumeralAlignment="Tabular"
+                                           Foreground="{DynamicResource PrimaryAccentBrush}"
+                                           Text="{Binding WindowWidth, StringFormat={}{0:0} DIP}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Saved window width" />
+                                <TextBlock Margin="0,1,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Text="Restored automatically at startup in device-independent pixels" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="12,0,0,0"
+                                    Background="{DynamicResource DarkHardwareBrush}"
+                                    BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="10,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Typography.NumeralAlignment="Tabular"
+                                           Foreground="{DynamicResource PrimaryAccentBrush}"
+                                           Text="{Binding WindowHeight, StringFormat={}{0:0} DIP}" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Saved window height" />
+                                <TextBlock Margin="0,1,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Text="Adjusted dynamically while preserving minimum usable layout bounds" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="12,0,0,0"
+                                    Background="{DynamicResource RaisedSurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="10,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="Text" Value="NORMAL" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsWindowMaximized}" Value="True">
+                                                    <Setter Property="Text" Value="MAXIMIZED" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Startup maximized mode" />
+                                <TextBlock Margin="0,1,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Text="Remembers whether SoundForge closed maximized or normal" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Group 03: Local Storage & Privacy -->
+            <TextBlock Text="03 // LOCAL STORAGE &amp; PRIVACY"
+                       Style="{StaticResource SectionHeadingStyle}"
+                       Margin="2,0,0,7" />
+
+            <Border Margin="0,0,0,16"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <StackPanel>
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="14,0,0,0"
+                                    Background="{DynamicResource ReadyTintBrush}"
+                                    BorderBrush="{DynamicResource ReadyBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="9,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ReadyBrush}" Text="ACTIVE" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Non-destructive sample library" />
+                                <TextBlock Margin="0,2,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
+                                           Text="Imported WAV, MP3, OGG, FLAC, and M4A files are copied into managed storage. Original source files are never altered or deleted." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="14,0,0,0"
+                                    Background="{DynamicResource RaisedSurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="9,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="SQLITE + JSON" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Offline local persistence" />
+                                <TextBlock Margin="0,2,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
+                                           Text="Sound metadata, speed/pitch tuning, distortion, delay, reverb presets, categories, SoundSets, and appearance preferences stay strictly local." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="14,0,0,0"
+                                    Background="{DynamicResource RaisedSurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="9,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="ENDPOINT ID" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="WASAPI endpoint identity preservation" />
+                                <TextBlock Margin="0,2,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"
+                                           Text="Playback and capture endpoints persist by Windows MMDevice endpoint ID rather than mutable device index." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Group 04: Audio Engine & Accessibility -->
+            <TextBlock Text="04 // AUDIO ENGINE &amp; ACCESSIBILITY"
+                       Style="{StaticResource SectionHeadingStyle}"
+                       Margin="2,0,0,7" />
+
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <StackPanel>
+                    <Border BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="14,0,0,0"
+                                    Background="{DynamicResource DarkHardwareBrush}"
+                                    BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="10,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ActionAccentBrush}" Text="48 kHz · 32-bit Float" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Internal DSP mix bus" />
+                                <TextBlock Margin="0,1,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Text="All DSP effect chains render off-callback before queueing into the lock-free playback mixer." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Padding="16,11">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right"
+                                    Margin="14,0,0,0"
+                                    Background="{DynamicResource ReadyTintBrush}"
+                                    BorderBrush="{DynamicResource ReadyBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="9,4"
+                                    VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ReadyBrush}" Text="UIA READY" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Keyboard &amp; screen-reader navigation" />
+                                <TextBlock Margin="0,1,0,0" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Text="Controls expose UI Automation identifiers, Tab focus rings, and distinct hardware states in both themes." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

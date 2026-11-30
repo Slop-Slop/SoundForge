@@ -4,323 +4,887 @@
              xmlns:conv="clr-namespace:SoundForge.App.Converters"
              xmlns:vm="clr-namespace:SoundForge.App.ViewModels"
              AllowDrop="True"
-             Background="{DynamicResource WindowBackgroundBrush}"
              DragOver="OnDragOver"
              Drop="OnDrop">
     <UserControl.Resources>
         <conv:DurationDisplayConverter x:Key="DurationDisplayConverter" />
         <conv:FileSizeDisplayConverter x:Key="FileSizeDisplayConverter" />
         <conv:CategoryNameConverter x:Key="CategoryNameConverter" />
-        <DataTemplate x:Key="CategoryFilterTemplate"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
-        <DataTemplate x:Key="SoundSetFilterTemplate"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
-        <DataTemplate x:Key="EffectPresetTemplate"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+        <DataTemplate x:Key="CategoryFilterTemplate">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+        <DataTemplate x:Key="SoundSetFilterTemplate">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+        <DataTemplate x:Key="EffectPresetTemplate">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
     </UserControl.Resources>
-    <Grid Background="{DynamicResource WindowBackgroundBrush}">
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" Margin="0,0,0,13">
-            <Button DockPanel.Dock="Right" Margin="9,0,0,0" Content="＋  Import audio" AutomationProperties.Name="Import audio" Click="BrowseImport" Style="{StaticResource PrimaryButtonStyle}" />
-            <Button DockPanel.Dock="Right" Margin="0,0,8,0" Content="Refresh library" AutomationProperties.Name="Refresh library" Command="{Binding RefreshLibraryCommand}" Style="{StaticResource SecondaryButtonStyle}" />
-            <TextBox AutomationProperties.Name="Search Audio Library" Height="40" VerticalContentAlignment="Center" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search sound names and original filenames" />
-        </DockPanel>
-        <WrapPanel Grid.Row="1" Margin="0,0,0,8">
-            <ComboBox AutomationProperties.Name="Filter by category" Width="200" Margin="0,0,8,4" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategoryFilter}" ItemTemplate="{StaticResource CategoryFilterTemplate}" ToolTip="Filter by category" />
-            <ComboBox AutomationProperties.Name="Filter by SoundSet" Width="200" Margin="0,0,12,4" ItemsSource="{Binding SoundSetFilters}" SelectedItem="{Binding SelectedSoundSetFilter}" ItemTemplate="{StaticResource SoundSetFilterTemplate}" ToolTip="Filter by SoundSet" />
-            <TextBlock VerticalAlignment="Center" Margin="0,0,0,4" Foreground="{StaticResource MutedTextBrush}" Text="Drop supported files anywhere in this view to import" TextWrapping="Wrap" />
-        </WrapPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="1.7*" MinWidth="290" /><ColumnDefinition Width="12" /><ColumnDefinition Width="1.1*" MinWidth="290" /></Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="13">
-                <DataGrid x:Name="SoundGrid" AutomationProperties.Name="Sound library table" ItemsSource="{Binding Sounds}" SelectedItem="{Binding SelectedSound, Mode=TwoWay}" SelectionChanged="OnSelectionChanged" CanUserSortColumns="True" IsReadOnly="True" RowHeaderWidth="0" Margin="1" AlternationCount="2">
-                    <DataGrid.RowStyle>
-                        <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
-                        </Style>
-                    </DataGrid.RowStyle>
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="SOUND" Binding="{Binding DisplayName}" Width="1.3*" MinWidth="88" />
-                        <DataGridTextColumn Header="STATUS" Binding="{Binding AvailabilityError}" Width="1*" MinWidth="58" />
-                        <DataGridTextColumn Header="FMT" Binding="{Binding Format}" Width="48" MinWidth="42" />
-                        <DataGridTextColumn Header="TIME" Binding="{Binding DurationMilliseconds, Converter={StaticResource DurationDisplayConverter}}" Width="52" MinWidth="44" />
-                        <DataGridTextColumn Header="SIZE" Binding="{Binding FileSize, Converter={StaticResource FileSizeDisplayConverter}}" Width="52" MinWidth="44" />
-                        <DataGridTemplateColumn Header="CAT" Width="1*" MinWidth="44">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"><TextBlock.Text><MultiBinding Converter="{StaticResource CategoryNameConverter}"><Binding Path="CategoryId" /><Binding Path="DataContext.CategoryFilters" RelativeSource="{RelativeSource AncestorType=DataGrid}" /></MultiBinding></TextBlock.Text></TextBlock></DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+        <!-- Sample Inventory Command & Filter Console -->
+        <Border Grid.Row="0"
+                Margin="0,0,0,10"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="12,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
+                        <Button Margin="0,0,8,0"
+                                AutomationProperties.Name="Refresh library"
+                                Command="{Binding RefreshLibraryCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="11,7">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Refresh}"
+                                      Stroke="{DynamicResource MainTextBrush}"
+                                      StrokeThickness="1.7"
+                                      StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="12" Height="12" Stretch="Uniform"
+                                      Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button AutomationProperties.Name="Import audio"
+                                Click="BrowseImport"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="13,7">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Add}"
+                                      Stroke="{DynamicResource TextOnActionAccentBrush}"
+                                      StrokeThickness="1.9"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="11" Height="11" Stretch="Uniform"
+                                      Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Import" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Grid VerticalAlignment="Center">
+                        <TextBox AutomationProperties.Name="Search Audio Library"
+                                 Tag="Search sample inventory by name, filename, or format..."
+                                 Padding="30,7,10,7"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                        <Path Data="{StaticResource Icon.Search}"
+                              Stroke="{DynamicResource MutedTextBrush}"
+                              StrokeThickness="1.6"
+                              Width="13" Height="13" Stretch="Uniform"
+                              Margin="10,0,0,0"
+                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                              IsHitTestVisible="False" />
+                    </Grid>
+                </DockPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,9,0,0" LastChildFill="False">
+                    <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <ComboBox AutomationProperties.Name="Filter by category"
+                                  Width="188"
+                                  Margin="0,0,8,2"
+                                  ItemsSource="{Binding CategoryFilters}"
+                                  SelectedItem="{Binding SelectedCategoryFilter}"
+                                  ItemTemplate="{StaticResource CategoryFilterTemplate}"
+                                  ToolTip="Filter by category" />
+                        <ComboBox AutomationProperties.Name="Filter by SoundSet"
+                                  Width="188"
+                                  Margin="0,0,12,2"
+                                  ItemsSource="{Binding SoundSetFilters}"
+                                  SelectedItem="{Binding SelectedSoundSetFilter}"
+                                  ItemTemplate="{StaticResource SoundSetFilterTemplate}"
+                                  ToolTip="Filter by SoundSet" />
+                    </WrapPanel>
+
+                    <TextBlock DockPanel.Dock="Right"
+                               Margin="10,0,0,0"
+                               VerticalAlignment="Center"
+                               FontFamily="{StaticResource Font.Telemetry}"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               Text="Drop WAV, MP3, FLAC, OGG, or M4A samples"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- Split Console: Sample Inventory Table + Hardware Effects Rack -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.35*" MinWidth="346" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="1*" MinWidth="312" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Sample Inventory Browser -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="1">
+                <Grid>
+                    <DataGrid x:Name="SoundGrid"
+                              AutomationProperties.Name="Sound library table"
+                              ItemsSource="{Binding Sounds}"
+                              SelectedItem="{Binding SelectedSound, Mode=TwoWay}"
+                              SelectionChanged="OnSelectionChanged"
+                              CanUserSortColumns="True"
+                              IsReadOnly="True"
+                              RowHeaderWidth="0"
+                              AlternationCount="2"
+                              BorderThickness="0"
+                              Background="Transparent">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="SAMPLE" Binding="{Binding DisplayName}" Width="1.35*" MinWidth="78" />
+                            <DataGridTextColumn Header="STATUS" Binding="{Binding AvailabilityError}" Width="0.6*" MinWidth="52" />
+                            <DataGridTextColumn Header="FMT" Binding="{Binding Format}" Width="50" MinWidth="46" />
+                            <DataGridTextColumn Header="TIME" Binding="{Binding DurationMilliseconds, Converter={StaticResource DurationDisplayConverter}}" Width="54" MinWidth="48" />
+                            <DataGridTextColumn Header="SIZE" Binding="{Binding FileSize, Converter={StaticResource FileSizeDisplayConverter}}" Width="64" MinWidth="58" />
+                            <DataGridTemplateColumn Header="CATEGORY" Width="0.85*" MinWidth="66">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource CategoryNameConverter}">
+                                                    <Binding Path="CategoryId" />
+                                                    <Binding Path="DataContext.CategoryFilters" RelativeSource="{RelativeSource AncestorType=DataGrid}" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Empty Table Overlay -->
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            Padding="24"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            MaxWidth="380">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Sounds.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <Rectangle Width="8" Height="8" Fill="{DynamicResource ActionAccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock FontFamily="{StaticResource Font.Display}" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="NO SAMPLES IN INVENTORY" />
+                            </StackPanel>
+                            <TextBlock FontSize="12.5"
+                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Text="Import WAV, MP3, OGG, FLAC, or M4A samples or clear active search and category filters." />
+                            <Button Margin="0,12,0,0"
+                                    HorizontalAlignment="Left"
+                                    Content="Import audio files"
+                                    Click="BrowseImport"
+                                    Style="{StaticResource PrimaryButtonStyle}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
 
-            <Border Grid.Column="2" Padding="16" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="13">
-                <ScrollViewer AutomationProperties.Name="Sound details scroll area" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
-                    <StackPanel>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource AccentBrush}" FontSize="18" Text="♫" />
-                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Sound details" />
-                        </DockPanel>
-                        <TextBlock Margin="0,4,0,14" Foreground="{StaticResource MutedTextBrush}" Text="Select a library item to edit its settings." TextWrapping="Wrap" />
+            <!-- Hardware Effects & Sample Rack Inspector -->
+            <Border Grid.Column="2"
+                    Background="{DynamicResource RaisedSurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="DISPLAY NAME" />
-                        <DockPanel Margin="0,5,0,12">
-                            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Save" AutomationProperties.Name="Save sound name" Command="{Binding RenameSelectedCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,7" />
-                            <TextBox AutomationProperties.Name="Edit sound name" Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
+                    <!-- Dark Hardware Clip Telemetry Plate -->
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource DarkHardwareBrush}"
+                            BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            CornerRadius="3,3,0,0"
+                            Padding="14,11">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False" Margin="0,0,0,4">
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Rectangle Width="6" Height="6" Fill="{DynamicResource PrimaryAccentBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource DarkHardwareMutedBrush}"
+                                               Text="SAMPLE RACK // INSPECTOR" />
+                                </StackPanel>
 
-                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="ORIGINAL FILE" />
-                        <TextBlock Margin="0,4,0,12" Foreground="{StaticResource TextBrush}" Text="{Binding SelectedSound.OriginalFileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedSound.OriginalFileName}" />
-                        <TextBlock Margin="0,0,0,12" Foreground="{StaticResource ErrorBrush}" Text="{Binding SelectedSound.AvailabilityError}" TextWrapping="Wrap" />
-
-                        <Grid Margin="0,0,0,13">
-                            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0"><TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="FORMAT" /><TextBlock Margin="0,4,0,0" Text="{Binding SelectedSound.Format, TargetNullValue=—}" /></StackPanel>
-                            <StackPanel Grid.Column="1"><TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="DURATION" /><TextBlock Margin="0,4,0,0" Text="{Binding SelectedSound.DurationMilliseconds, Converter={StaticResource DurationDisplayConverter}}" /></StackPanel>
-                        </Grid>
-                        <StackPanel Margin="0,0,0,13"><TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="FILE SIZE" /><TextBlock Margin="0,4,0,0" Text="{Binding SelectedSound.FileSize, Converter={StaticResource FileSizeDisplayConverter}}" /></StackPanel>
-
-                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="CATEGORY" />
-                        <DockPanel Margin="0,5,0,13">
-                            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Apply" AutomationProperties.Name="Apply category assignment" Command="{Binding AssignCategoryCommand}" CommandParameter="{Binding SelectedCategoryAssignment}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,7" />
-                            <ComboBox AutomationProperties.Name="Assign category" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategoryAssignment}" ItemTemplate="{StaticResource CategoryFilterTemplate}">
-                                <ComboBox.ItemContainerStyle>
-                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                                    </Style>
-                                </ComboBox.ItemContainerStyle>
-                            </ComboBox>
-                        </DockPanel>
-
-                        <Border Margin="0,2,0,12" Padding="12" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Text="{Binding SelectedVolume, StringFormat={}{0:P0}}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="SOUND VOLUME" />
-                                </DockPanel>
-                                <Slider Margin="0,6,0,8" AutomationProperties.Name="Sound volume slider" Minimum="0" Maximum="1" Value="{Binding SelectedVolume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <WrapPanel HorizontalAlignment="Right">
-                                    <Button Content="Save volume" AutomationProperties.Name="Save sound volume" Command="{Binding SaveVolumeCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Margin="0,0,0,14" Padding="12" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding SelectedSpeedText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="PLAYBACK SPEED" />
-                                </DockPanel>
-                                <Slider Margin="0,6,0,8" AutomationProperties.Name="Playback speed slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinPlaybackSpeedOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxPlaybackSpeedOption}" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding SelectedPlaybackSpeed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Playback speed (0.50× to 2.00×; changes speed and natural pitch)" />
-                                <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,12">
-                                    <Button Content="Reset speed" AutomationProperties.Name="Reset playback speed" Command="{Binding ResetSpeedCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                </WrapPanel>
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding SelectedPitchText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="PITCH SHIFT" />
-                                </DockPanel>
-                                <Slider Margin="0,6,0,8" AutomationProperties.Name="Pitch shift slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinPitchSemitonesOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxPitchSemitonesOption}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SelectedPitchSemitones, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Independent pitch shift (-12 to +12 semitones; preserves duration)" />
-                                <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,10">
-                                    <Button Content="Reset pitch" AutomationProperties.Name="Reset pitch shift" Command="{Binding ResetPitchCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                </WrapPanel>
-
-                                <Border Margin="0,4,0,0" Padding="0,10,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
-                                    <StackPanel>
-                                        <TextBlock FontSize="11" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap">
-                                            <Run Text="Est. adjusted length: " /><Run Text="{Binding AdjustedDurationText, Mode=OneWay}" />
-                                        </TextBlock>
-                                        <WrapPanel Margin="0,8,0,0">
-                                            <Button Margin="0,0,8,6" Content="Save speed &amp; pitch" AutomationProperties.Name="Save speed and pitch" Command="{Binding SaveAudioAdjustmentsCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                            <Button Margin="0,0,0,6" Content="Reset both" AutomationProperties.Name="Reset speed and pitch" Command="{Binding ResetAudioAdjustmentsCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                        </WrapPanel>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Margin="0,0,0,12" Padding="12" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,8">
-                                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Content="Enable" AutomationProperties.Name="Enable reverb" IsChecked="{Binding IsReverbEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="REVERB" />
-                                </DockPanel>
-
-                                <TextBlock FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Preset" />
-                                <ComboBox Margin="0,4,0,10" AutomationProperties.Name="Reverb preset" ItemsSource="{Binding ReverbPresets}" SelectedItem="{Binding SelectedReverbPreset, Mode=TwoWay}" ItemTemplate="{StaticResource EffectPresetTemplate}">
-                                    <ComboBox.ItemContainerStyle>
-                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                                        </Style>
-                                    </ComboBox.ItemContainerStyle>
-                                </ComboBox>
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding ReverbRoomSizeText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Room size" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Reverb room size slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinReverbRoomSizeOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxReverbRoomSizeOption}" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding ReverbRoomSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding ReverbDecayText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Decay time" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Reverb decay slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinReverbDecayOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxReverbDecayOption}" TickFrequency="0.10" IsSnapToTickEnabled="True" Value="{Binding ReverbDecaySeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding ReverbMixText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Wet / Dry mix" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Reverb mix slider" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding ReverbMix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <WrapPanel HorizontalAlignment="Right">
-                                    <Button Content="Reset reverb" AutomationProperties.Name="Reset reverb" Command="{Binding ResetReverbCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Margin="0,0,0,12" Padding="12" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,8">
-                                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Content="Enable" AutomationProperties.Name="Enable echo delay" IsChecked="{Binding IsDelayEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="ECHO / DELAY" />
-                                </DockPanel>
-
-                                <TextBlock FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Preset" />
-                                <ComboBox Margin="0,4,0,10" AutomationProperties.Name="Echo delay preset" ItemsSource="{Binding DelayPresets}" SelectedItem="{Binding SelectedDelayPreset, Mode=TwoWay}" ItemTemplate="{StaticResource EffectPresetTemplate}">
-                                    <ComboBox.ItemContainerStyle>
-                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                                        </Style>
-                                    </ComboBox.ItemContainerStyle>
-                                </ComboBox>
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding DelayMsText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Delay time" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Delay time slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinDelayMsOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxDelayMsOption}" TickFrequency="25" IsSnapToTickEnabled="True" Value="{Binding DelayMilliseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding DelayFeedbackText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Feedback" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Delay feedback slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinDelayFeedbackOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxDelayFeedbackOption}" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding DelayFeedback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding DelayMixText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Wet / Dry mix" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Delay mix slider" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding DelayMix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <WrapPanel HorizontalAlignment="Right">
-                                    <Button Content="Reset echo" AutomationProperties.Name="Reset echo delay" Command="{Binding ResetDelayCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Margin="0,0,0,12" Padding="12" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,8">
-                                    <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Content="Enable" AutomationProperties.Name="Enable distortion" IsChecked="{Binding IsDistortionEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="DISTORTION / SATURATION" />
-                                </DockPanel>
-
-                                <TextBlock FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Type" />
-                                <ComboBox Margin="0,4,0,8" AutomationProperties.Name="Distortion type" ItemsSource="{Binding DistortionTypes}" SelectedItem="{Binding SelectedDistortionType, Mode=TwoWay}" ItemTemplate="{StaticResource EffectPresetTemplate}">
-                                    <ComboBox.ItemContainerStyle>
-                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                                        </Style>
-                                    </ComboBox.ItemContainerStyle>
-                                </ComboBox>
-
-                                <TextBlock FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Preset" />
-                                <ComboBox Margin="0,4,0,10" AutomationProperties.Name="Distortion preset" ItemsSource="{Binding DistortionPresets}" SelectedItem="{Binding SelectedDistortionPreset, Mode=TwoWay}" ItemTemplate="{StaticResource EffectPresetTemplate}">
-                                    <ComboBox.ItemContainerStyle>
-                                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-                                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                                        </Style>
-                                    </ComboBox.ItemContainerStyle>
-                                </ComboBox>
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding DistortionDriveText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Drive / intensity" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Distortion drive slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinDistortionDriveOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxDistortionDriveOption}" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding DistortionDrive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding DistortionMixText}" />
-                                    <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Wet / Dry mix" />
-                                </DockPanel>
-                                <Slider Margin="0,4,0,8" AutomationProperties.Name="Distortion mix slider" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding DistortionMix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <StackPanel>
-                                    <StackPanel.Style>
-                                        <Style TargetType="StackPanel">
-                                            <Setter Property="Visibility" Value="Collapsed" />
+                                <Border DockPanel.Dock="Right"
+                                        Background="{DynamicResource ActionAccentBrush}"
+                                        CornerRadius="2"
+                                        Padding="7,2"
+                                        VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Visible" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsBitcrusherSelected}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible" />
+                                                <DataTrigger Binding="{Binding SelectedSound}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </StackPanel.Style>
+                                    </Border.Style>
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource TextOnActionAccentBrush}"
+                                               Text="{Binding SelectedSound.Format}" />
+                                </Border>
+                            </DockPanel>
 
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding BitcrusherBitDepthText}" />
-                                        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Bit depth" />
-                                    </DockPanel>
-                                    <Slider Margin="0,4,0,8" AutomationProperties.Name="Bitcrusher bit depth slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinBitcrusherBitDepthOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxBitcrusherBitDepthOption}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding BitcrusherBitDepth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock FontFamily="{StaticResource Font.Display}"
+                                       FontSize="14.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource DarkHardwareTextBrush}"
+                                       Text="{Binding SelectedSound.OriginalFileName, TargetNullValue=No sample selected}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding SelectedSound.OriginalFileName}" />
 
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Text="{Binding BitcrusherSampleRateText}" />
-                                        <TextBlock VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="Sample rate reduction" />
+                            <!-- Technical Readout LCD Bar -->
+                            <Border Margin="0,8,0,0"
+                                    Background="{DynamicResource DarkHardwarePressedBrush}"
+                                    BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="10,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="9" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="FORMAT" />
+                                        <TextBlock Margin="0,2,0,0" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource PrimaryAccentBrush}" Text="{Binding SelectedSound.Format, TargetNullValue=—}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="9" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="DURATION" />
+                                        <TextBlock Margin="0,2,0,0" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="{Binding SelectedSound.DurationMilliseconds, Converter={StaticResource DurationDisplayConverter}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="9" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="FILE SIZE" />
+                                        <TextBlock Margin="0,2,0,0" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="{Binding SelectedSound.FileSize, Converter={StaticResource FileSizeDisplayConverter}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Availability Error Banner -->
+                            <Border Margin="0,8,0,0"
+                                    Background="{DynamicResource DangerTintBrush}"
+                                    BorderBrush="{DynamicResource DangerBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="9,6">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedSound.AvailabilityError}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding SelectedSound.AvailabilityError}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock FontSize="11.5" Foreground="{DynamicResource TextOnDangerTintBrush}" Text="{Binding SelectedSound.AvailabilityError}" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Scrollable Rack Modules -->
+                    <ScrollViewer Grid.Row="1"
+                                  AutomationProperties.Name="Sound details scroll area"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <!-- Module 01: Identity, Category & Gain -->
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,12">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Rectangle Width="6" Height="6" Fill="{DynamicResource PrimaryAccentBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="01 // IDENTITY, CATEGORY &amp; GAIN" Style="{StaticResource SectionHeadingStyle}" />
+                                    </StackPanel>
+
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Display name" Margin="0,0,0,4" />
+                                    <DockPanel LastChildFill="True" Margin="0,0,0,10">
+                                        <Button DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Content="Save"
+                                                AutomationProperties.Name="Save sound name"
+                                                Command="{Binding RenameSelectedCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="11,7" />
+                                        <TextBox AutomationProperties.Name="Edit sound name"
+                                                 Tag="Sample title..."
+                                                 Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}" />
                                     </DockPanel>
-                                    <Slider Margin="0,4,0,8" AutomationProperties.Name="Bitcrusher sample rate slider" Minimum="{x:Static vm:AudioLibraryViewModel.MinBitcrusherSampleRateOption}" Maximum="{x:Static vm:AudioLibraryViewModel.MaxBitcrusherSampleRateOption}" TickFrequency="500" IsSnapToTickEnabled="True" Value="{Binding BitcrusherSampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Category" Margin="0,0,0,4" />
+                                    <DockPanel LastChildFill="True" Margin="0,0,0,12">
+                                        <Button DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Content="Apply"
+                                                AutomationProperties.Name="Apply category assignment"
+                                                Command="{Binding AssignCategoryCommand}"
+                                                CommandParameter="{Binding SelectedCategoryAssignment}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="11,7" />
+                                        <ComboBox AutomationProperties.Name="Assign category"
+                                                  ItemsSource="{Binding CategoryFilters}"
+                                                  SelectedItem="{Binding SelectedCategoryAssignment}"
+                                                  ItemTemplate="{StaticResource CategoryFilterTemplate}">
+                                            <ComboBox.ItemContainerStyle>
+                                                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                                </Style>
+                                            </ComboBox.ItemContainerStyle>
+                                        </ComboBox>
+                                    </DockPanel>
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Clip volume" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding SelectedVolume, StringFormat={}{0:P0}}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,5,0,8"
+                                            AutomationProperties.Name="Sound volume slider"
+                                            Minimum="0"
+                                            Maximum="1"
+                                            Value="{Binding SelectedVolume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <WrapPanel HorizontalAlignment="Right">
+                                        <Button Content="Save volume"
+                                                AutomationProperties.Name="Save sound volume"
+                                                Command="{Binding SaveVolumeCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="11,6"
+                                                FontSize="12" />
+                                    </WrapPanel>
                                 </StackPanel>
+                            </Border>
 
-                                <WrapPanel HorizontalAlignment="Right">
-                                    <Button Content="Reset distortion" AutomationProperties.Name="Reset distortion" Command="{Binding ResetDistortionCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
+                            <!-- Module 02: Playback Speed & Independent Pitch -->
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,12">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Rectangle Width="6" Height="6" Fill="{DynamicResource SecondaryAccentBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="02 // SPEED &amp; PITCH" Style="{StaticResource SectionHeadingStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center">
+                                            <Run Text="LEN: " /><Run FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="{Binding AdjustedDurationText, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </DockPanel>
 
-                        <Border Margin="0,0,0,12" Padding="10,8" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <WrapPanel>
-                                <Button Margin="0,0,8,6" Content="Save effects" AutomationProperties.Name="Save effects" Command="{Binding SaveEffectsCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                                <Button Margin="0,0,0,6" Content="Reset all effects" AutomationProperties.Name="Reset all effects" Command="{Binding ResetEffectsCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" />
-                            </WrapPanel>
-                        </Border>
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Playback speed" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding SelectedSpeedText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,5,0,6"
+                                            AutomationProperties.Name="Playback speed slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinPlaybackSpeedOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxPlaybackSpeedOption}"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding SelectedPlaybackSpeed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Playback speed (0.50× to 2.00×; changes speed and natural pitch)" />
+                                    <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,10">
+                                        <Button Content="Reset speed"
+                                                AutomationProperties.Name="Reset playback speed"
+                                                Command="{Binding ResetSpeedCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="10,5"
+                                                FontSize="11.5" />
+                                    </WrapPanel>
 
-                        <TextBlock Margin="0,0,0,7" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedTextBrush}" Text="SOUNDSETS" />
-                        <ItemsControl ItemsSource="{Binding SoundSetMemberships}">
-                            <ItemsControl.ItemTemplate><DataTemplate><CheckBox Margin="0,3" Foreground="{StaticResource TextBrush}" Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsMember, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></DataTemplate></ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Pitch shift" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding SelectedPitchText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,5,0,6"
+                                            AutomationProperties.Name="Pitch shift slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinPitchSemitonesOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxPitchSemitonesOption}"
+                                            TickFrequency="1"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding SelectedPitchSemitones, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Independent pitch shift (-12 to +12 semitones; preserves duration)" />
+                                    <WrapPanel HorizontalAlignment="Right" Margin="0,0,0,10">
+                                        <Button Content="Reset pitch"
+                                                AutomationProperties.Name="Reset pitch shift"
+                                                Command="{Binding ResetPitchCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="10,5"
+                                                FontSize="11.5" />
+                                    </WrapPanel>
 
-                        <WrapPanel Margin="0,14,0,4">
-                            <Button Margin="0,0,8,8" Content="▶  Preview" AutomationProperties.Name="Play selected sound" IsEnabled="{Binding SelectedSound.IsAvailable}" Command="{Binding PlaySelectedCommand}" Style="{StaticResource PrimaryButtonStyle}" ToolTip="Preview sound with current volume, speed, pitch, and effects" />
-                            <Button Margin="0,0,0,8" Content="{Binding DeleteActionText}" AutomationProperties.Name="{Binding DeleteActionText}" Click="ConfirmDelete" Style="{StaticResource SecondaryButtonStyle}" />
+                                    <WrapPanel>
+                                        <Button Margin="0,0,8,4"
+                                                Content="Save speed &amp; pitch"
+                                                AutomationProperties.Name="Save speed and pitch"
+                                                Command="{Binding SaveAudioAdjustmentsCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="11,6" />
+                                        <Button Margin="0,0,0,4"
+                                                Content="Reset both"
+                                                AutomationProperties.Name="Reset speed and pitch"
+                                                Command="{Binding ResetAudioAdjustmentsCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="11,6" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Module 03: Distortion & Saturation -->
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,12">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Rectangle Width="6" Height="6" Fill="{DynamicResource ActionAccentBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="03 // DISTORTION &amp; SATURATION" Style="{StaticResource SectionHeadingStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <CheckBox DockPanel.Dock="Right"
+                                                  VerticalAlignment="Center"
+                                                  Content="Enable"
+                                                  AutomationProperties.Name="Enable distortion"
+                                                  IsChecked="{Binding IsDistortionEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
+                                    </DockPanel>
+
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Mode" />
+                                    <ComboBox Margin="0,4,0,8"
+                                              AutomationProperties.Name="Distortion type"
+                                              ItemsSource="{Binding DistortionTypes}"
+                                              SelectedItem="{Binding SelectedDistortionType, Mode=TwoWay}"
+                                              ItemTemplate="{StaticResource EffectPresetTemplate}">
+                                        <ComboBox.ItemContainerStyle>
+                                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                            </Style>
+                                        </ComboBox.ItemContainerStyle>
+                                    </ComboBox>
+
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Preset" />
+                                    <ComboBox Margin="0,4,0,10"
+                                              AutomationProperties.Name="Distortion preset"
+                                              ItemsSource="{Binding DistortionPresets}"
+                                              SelectedItem="{Binding SelectedDistortionPreset, Mode=TwoWay}"
+                                              ItemTemplate="{StaticResource EffectPresetTemplate}">
+                                        <ComboBox.ItemContainerStyle>
+                                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                            </Style>
+                                        </ComboBox.ItemContainerStyle>
+                                    </ComboBox>
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Drive / intensity" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding DistortionDriveText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Distortion drive slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinDistortionDriveOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxDistortionDriveOption}"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding DistortionDrive, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Wet / dry mix" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding DistortionMixText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Distortion mix slider"
+                                            Minimum="0"
+                                            Maximum="1"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding DistortionMix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <!-- Bitcrusher Sub-Chassis -->
+                                    <Border Margin="0,2,0,8"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="10,8">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBitcrusherSelected}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <DockPanel LastChildFill="False">
+                                                <TextBlock DockPanel.Dock="Left" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Bit depth" />
+                                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource PrimaryAccentBrush}" Text="{Binding BitcrusherBitDepthText}" />
+                                            </DockPanel>
+                                            <Slider Margin="0,4,0,8"
+                                                    AutomationProperties.Name="Bitcrusher bit depth slider"
+                                                    Minimum="{x:Static vm:AudioLibraryViewModel.MinBitcrusherBitDepthOption}"
+                                                    Maximum="{x:Static vm:AudioLibraryViewModel.MaxBitcrusherBitDepthOption}"
+                                                    TickFrequency="1"
+                                                    IsSnapToTickEnabled="True"
+                                                    Value="{Binding BitcrusherBitDepth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                            <DockPanel LastChildFill="False">
+                                                <TextBlock DockPanel.Dock="Left" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Sample rate reduction" />
+                                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="11.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource PrimaryAccentBrush}" Text="{Binding BitcrusherSampleRateText}" />
+                                            </DockPanel>
+                                            <Slider Margin="0,4,0,2"
+                                                    AutomationProperties.Name="Bitcrusher sample rate slider"
+                                                    Minimum="{x:Static vm:AudioLibraryViewModel.MinBitcrusherSampleRateOption}"
+                                                    Maximum="{x:Static vm:AudioLibraryViewModel.MaxBitcrusherSampleRateOption}"
+                                                    TickFrequency="500"
+                                                    IsSnapToTickEnabled="True"
+                                                    Value="{Binding BitcrusherSampleRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <WrapPanel HorizontalAlignment="Right">
+                                        <Button Content="Reset distortion"
+                                                AutomationProperties.Name="Reset distortion"
+                                                Command="{Binding ResetDistortionCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="10,5"
+                                                FontSize="11.5" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Module 04: Echo / Delay -->
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,12">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Rectangle Width="6" Height="6" Fill="{DynamicResource PrimaryAccentBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="04 // ECHO &amp; DELAY" Style="{StaticResource SectionHeadingStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <CheckBox DockPanel.Dock="Right"
+                                                  VerticalAlignment="Center"
+                                                  Content="Enable"
+                                                  AutomationProperties.Name="Enable echo delay"
+                                                  IsChecked="{Binding IsDelayEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
+                                    </DockPanel>
+
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Preset" />
+                                    <ComboBox Margin="0,4,0,10"
+                                              AutomationProperties.Name="Echo delay preset"
+                                              ItemsSource="{Binding DelayPresets}"
+                                              SelectedItem="{Binding SelectedDelayPreset, Mode=TwoWay}"
+                                              ItemTemplate="{StaticResource EffectPresetTemplate}">
+                                        <ComboBox.ItemContainerStyle>
+                                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                            </Style>
+                                        </ComboBox.ItemContainerStyle>
+                                    </ComboBox>
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Delay time" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding DelayMsText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Delay time slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinDelayMsOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxDelayMsOption}"
+                                            TickFrequency="25"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding DelayMilliseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Feedback" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding DelayFeedbackText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Delay feedback slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinDelayFeedbackOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxDelayFeedbackOption}"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding DelayFeedback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Wet / dry mix" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding DelayMixText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Delay mix slider"
+                                            Minimum="0"
+                                            Maximum="1"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding DelayMix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <WrapPanel HorizontalAlignment="Right">
+                                        <Button Content="Reset echo"
+                                                AutomationProperties.Name="Reset echo delay"
+                                                Command="{Binding ResetDelayCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="10,5"
+                                                FontSize="11.5" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Module 05: Reverb -->
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,12">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Rectangle Width="6" Height="6" Fill="{DynamicResource ReadyBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="05 // REVERB" Style="{StaticResource SectionHeadingStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <CheckBox DockPanel.Dock="Right"
+                                                  VerticalAlignment="Center"
+                                                  Content="Enable"
+                                                  AutomationProperties.Name="Enable reverb"
+                                                  IsChecked="{Binding IsReverbEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
+                                    </DockPanel>
+
+                                    <TextBlock FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" Text="Preset" />
+                                    <ComboBox Margin="0,4,0,10"
+                                              AutomationProperties.Name="Reverb preset"
+                                              ItemsSource="{Binding ReverbPresets}"
+                                              SelectedItem="{Binding SelectedReverbPreset, Mode=TwoWay}"
+                                              ItemTemplate="{StaticResource EffectPresetTemplate}">
+                                        <ComboBox.ItemContainerStyle>
+                                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                            </Style>
+                                        </ComboBox.ItemContainerStyle>
+                                    </ComboBox>
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Room size" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding ReverbRoomSizeText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Reverb room size slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinReverbRoomSizeOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxReverbRoomSizeOption}"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding ReverbRoomSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Decay time" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding ReverbDecayText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Reverb decay slider"
+                                            Minimum="{x:Static vm:AudioLibraryViewModel.MinReverbDecayOption}"
+                                            Maximum="{x:Static vm:AudioLibraryViewModel.MaxReverbDecayOption}"
+                                            TickFrequency="0.10"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding ReverbDecaySeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Wet / dry mix" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding ReverbMixText}" />
+                                    </DockPanel>
+                                    <Slider Margin="0,4,0,8"
+                                            AutomationProperties.Name="Reverb mix slider"
+                                            Minimum="0"
+                                            Maximum="1"
+                                            TickFrequency="0.05"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding ReverbMix, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <WrapPanel HorizontalAlignment="Right">
+                                        <Button Content="Reset reverb"
+                                                AutomationProperties.Name="Reset reverb"
+                                                Command="{Binding ResetReverbCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="10,5"
+                                                FontSize="11.5" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Module 06: Effects Commit & SoundSets -->
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,12">
+                                <StackPanel>
+                                    <TextBlock Text="06 // EFFECTS COMMIT &amp; SOUNDSETS" Style="{StaticResource SectionHeadingStyle}" Margin="0,0,0,8" />
+                                    <WrapPanel Margin="0,0,0,12">
+                                        <Button Margin="0,0,8,4"
+                                                Content="Save effects"
+                                                AutomationProperties.Name="Save effects"
+                                                Command="{Binding SaveEffectsCommand}"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Padding="12,7" />
+                                        <Button Margin="0,0,0,4"
+                                                Content="Reset all effects"
+                                                AutomationProperties.Name="Reset all effects"
+                                                Command="{Binding ResetEffectsCommand}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Padding="12,7" />
+                                    </WrapPanel>
+
+                                    <TextBlock Text="SOUNDSETS" Style="{StaticResource SectionHeadingStyle}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding SoundSetMemberships}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Margin="0,3"
+                                                          Foreground="{DynamicResource MainTextBrush}"
+                                                          Content="{Binding Name}"
+                                                          AutomationProperties.Name="{Binding Name}"
+                                                          IsChecked="{Binding IsMember, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Persistent Preview / Delete Dock Footer -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,3,3"
+                            Padding="14,10">
+                        <WrapPanel>
+                            <Button Margin="0,0,8,4"
+                                    AutomationProperties.Name="Play selected sound"
+                                    IsEnabled="{Binding SelectedSound.IsAvailable}"
+                                    Command="{Binding PlaySelectedCommand}"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    ToolTip="Preview sound with current volume, speed, pitch, and effects">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource Icon.Play}"
+                                          Fill="{DynamicResource TextOnActionAccentBrush}"
+                                          Width="10" Height="11" Stretch="Uniform"
+                                          Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Preview sound" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Margin="0,0,0,4"
+                                    Content="{Binding DeleteActionText}"
+                                    AutomationProperties.Name="{Binding DeleteActionText}"
+                                    Click="ConfirmDelete"
+                                    Style="{StaticResource DangerButtonStyle}" />
                         </WrapPanel>
-                    </StackPanel>
-                </ScrollViewer>
+                    </Border>
+                </Grid>
             </Border>
         </Grid>
 
-        <Border Grid.Row="3" Margin="0,11,0,0" Padding="11,8" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10">
+        <!-- Bottom Import & Operation Status Bar -->
+        <Border Grid.Row="2"
+                Margin="0,10,0,0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="12,9">
             <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <DockPanel Grid.Row="0">
-                    <Button DockPanel.Dock="Right" Margin="9,0,0,0" Content="Cancel import" Command="{Binding CancelImportCommand}" IsEnabled="{Binding IsImporting}" Style="{StaticResource SecondaryButtonStyle}" Padding="9,5" />
-                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="{Binding Status}" />
-                    <StackPanel>
-                        <TextBlock Text="{Binding ImportStatus}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Margin="0,3,0,0" Foreground="{StaticResource ErrorBrush}" Text="{Binding ErrorMessage}" TextTrimming="CharacterEllipsis" />
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" LastChildFill="True">
+                    <Button DockPanel.Dock="Right"
+                            Margin="10,0,0,0"
+                            Content="Cancel import"
+                            Command="{Binding CancelImportCommand}"
+                            IsEnabled="{Binding IsImporting}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,5"
+                            FontSize="11.5" />
+                    <TextBlock DockPanel.Dock="Right"
+                               Margin="10,0,0,0"
+                               VerticalAlignment="Center"
+                               FontFamily="{StaticResource Font.Telemetry}"
+                               FontSize="11"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               Text="{Binding Status}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Foreground="{DynamicResource MainTextBrush}" Text="{Binding ImportStatus}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Margin="0,2,0,0"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource DangerBrush}"
+                                   Text="{Binding ErrorMessage}"
+                                   TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </DockPanel>
-                <ScrollViewer Grid.Row="1" Margin="0,7,0,0" MaxHeight="72" VerticalScrollBarVisibility="Auto">
+
+                <!-- Collapsible Import Log Details -->
+                <ScrollViewer Grid.Row="1" Margin="0,6,0,0" MaxHeight="70" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ImportDetails.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
                     <ItemsControl ItemsSource="{Binding ImportDetails}">
-                        <ItemsControl.ItemTemplate><DataTemplate><TextBlock Margin="0,1" FontSize="11" Foreground="{StaticResource MutedTextBrush}" Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Margin="0,1" FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" Foreground="{DynamicResource MutedTextBrush}" Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
             </Grid>

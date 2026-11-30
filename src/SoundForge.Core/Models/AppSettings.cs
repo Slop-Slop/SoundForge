@@ -20,7 +20,8 @@ public sealed record AppSettings(
     bool IsMonitoringEnabled = false,
     string? MonitorEndpointId = null,
     float MonitorVolume = 1.0f,
-    SoundboardOutputMode OutputMode = SoundboardOutputMode.Both)
+    SoundboardOutputMode OutputMode = SoundboardOutputMode.Both,
+    AppTheme Theme = AppTheme.Dark)
 {
     public static AppSettings Default { get; } = new(
         NavigationPage.Soundboard,
@@ -38,6 +39,7 @@ public sealed record AppSettings(
         var masterVol = float.IsFinite(MasterVirtualVolume) ? Math.Clamp(MasterVirtualVolume, 0f, 1f) : 1.0f;
         var monVol = float.IsFinite(MonitorVolume) ? Math.Clamp(MonitorVolume, 0f, 1f) : 1.0f;
         var outputMode = Enum.IsDefined(OutputMode) ? OutputMode : SoundboardOutputMode.Both;
+        var theme = Enum.IsDefined(Theme) ? Theme : AppTheme.Dark;
 
         return this with
         {
@@ -49,6 +51,7 @@ public sealed record AppSettings(
             MasterVirtualVolume = masterVol,
             MonitorVolume = monVol,
             OutputMode = outputMode,
+            Theme = theme,
         };
     }
 }

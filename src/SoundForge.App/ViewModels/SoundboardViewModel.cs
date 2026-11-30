@@ -175,12 +175,17 @@ public sealed partial class SoundboardViewModel : ObservableObject
             await RunOnDispatcherAsync(() =>
             {
                 Sounds.Clear();
-                foreach (var sound in sounds)
+                var categoryLookup = Categories.ToDictionary(c => c.Id, c => c.Name);
+                for (var index = 0; index < sounds.Count; index++)
                 {
+                    var sound = sounds[index];
                     var displaySound = _integrityErrors.TryGetValue(sound.Id, out var issue)
                         ? sound with { AvailabilityError = issue }
                         : sound;
-                    Sounds.Add(new SoundTileViewModel(displaySound, PlaySoundAsync, SaveSoundVolumeAsync, ManageSound));
+                    var categoryName = sound.CategoryId is Guid cid && categoryLookup.TryGetValue(cid, out var name)
+                        ? name
+                        : null;
+                    Sounds.Add(new SoundTileViewModel(displaySound, index + 1, categoryName, PlaySoundAsync, SaveSoundVolumeAsync, ManageSound));
                 }
                 Status = sounds.Count == 0 ? "No sounds match this view yet." : $"{sounds.Count} sound{(sounds.Count == 1 ? string.Empty : "s")} ready";
                 RefreshPlaybackSnapshots();
@@ -477,7 +482,7 @@ public sealed partial class SoundboardViewModel : ObservableObject
 
         if (mode is SoundboardOutputMode.VirtualOnly or SoundboardOutputMode.Both && _virtualRouter is { IsVirtualOutputReady: false })
         {
-            ErrorMessage = "Virtual microphone output is unavailable. Select an active virtual output device in Audio Setup, or switch output mode to Physical Only.";
+            ErrorMessage = "Virtual microphone routing requires VB-CABLE (https://www.vb-cable.com/). Open Audio Setup to select VB-CABLE, or switch output mode to Physical Only for local playback.";
             return;
         }
 
@@ -609,13 +614,26 @@ public sealed partial class SoundTileViewModel : ObservableObject
     private readonly Action<Sound> _manage;
     private float _volume;
 
-    public SoundTileViewModel(Sound sound, Func<SoundTileViewModel, Task> play,
+    public SoundTileViewModel(Sound sound, int padNumber, string? categoryName, Func<SoundTileViewModel, Task> play,
         Func<Sound, float, Task> saveVolume, Action<Sound> manage)
     {
-        Sound = sound; _play = play; _saveVolume = saveVolume; _manage = manage; _volume = sound.Volume;
+        Sound = sound;
+        PadNumber = padNumber;
+        CategoryName = categoryName;
+        _play = play;
+        _saveVolume = saveVolume;
+        _manage = manage;
+        _volume = sound.Volume;
     }
 
     public Sound Sound { get; }
+    public int PadNumber { get; }
+    public string PadNumberText => PadNumber.ToString("D2", CultureInfo.InvariantCulture);
+    public string? CategoryName { get; }
+    public bool HasCategory => !string.IsNullOrWhiteSpace(CategoryName);
+    public int CategoryColorIndex => Sound.CategoryId is Guid categoryId
+        ? (int)((uint)BitConverter.ToInt32(categoryId.ToByteArray(), 0) % 6u)
+        : -1;
     public string DisplayName => Sound.DisplayName;
     public string Format => Sound.Format;
     public string DurationText => Sound.DurationMilliseconds is long ms ? TimeSpan.FromMilliseconds(ms).ToString(@"m\:ss", CultureInfo.InvariantCulture) : "Duration unavailable";

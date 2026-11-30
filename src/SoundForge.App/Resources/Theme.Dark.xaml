@@ -1,0 +1,127 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- SOUNDFORGE // DARK MODE: ARCADE AFTER HOURS -->
+    <Color x:Key="Color.Canvas">#101820</Color>
+    <Color x:Key="Color.NavBackground">#131D25</Color>
+    <Color x:Key="Color.NavHover">#1C2A34</Color>
+    <Color x:Key="Color.Surface">#1B2932</Color>
+    <Color x:Key="Color.SurfaceAltRow">#20303A</Color>
+    <Color x:Key="Color.RaisedSurface">#24343D</Color>
+    <Color x:Key="Color.SurfaceHover">#2B3E48</Color>
+    <Color x:Key="Color.DarkHardware">#1D3037</Color>
+    <Color x:Key="Color.DarkHardwareHover">#263E47</Color>
+    <Color x:Key="Color.DarkHardwarePressed">#142329</Color>
+    <Color x:Key="Color.DarkHardwareBorder">#38525B</Color>
+    <Color x:Key="Color.DarkHardwareText">#EDF4EE</Color>
+    <Color x:Key="Color.DarkHardwareMuted">#9EB4B2</Color>
+
+    <Color x:Key="Color.MainText">#EDF4EE</Color>
+    <Color x:Key="Color.SecondaryText">#A0B4B2</Color>
+    <Color x:Key="Color.MutedText">#748A8B</Color>
+    <Color x:Key="Color.Border">#34464B</Color>
+    <Color x:Key="Color.BorderStrong">#4C646B</Color>
+
+    <Color x:Key="Color.PrimaryAccent">#55D6D0</Color>
+    <Color x:Key="Color.PrimaryAccentHover">#70E2DD</Color>
+    <Color x:Key="Color.PrimaryAccentPressed">#3BB7B1</Color>
+    <Color x:Key="Color.PrimaryAccentTint">#1A3A40</Color>
+    <Color x:Key="Color.TextOnPrimaryAccent">#0F1B1E</Color>
+
+    <Color x:Key="Color.ActionAccent">#FF925F</Color>
+    <Color x:Key="Color.ActionAccentHover">#FFA67A</Color>
+    <Color x:Key="Color.ActionAccentPressed">#E07443</Color>
+    <Color x:Key="Color.ActionAccentTint">#3A2621</Color>
+    <Color x:Key="Color.TextOnActionAccent">#16100D</Color>
+
+    <Color x:Key="Color.SecondaryAccent">#A8D96B</Color>
+    <Color x:Key="Color.Ready">#55D6A3</Color>
+    <Color x:Key="Color.ReadyTint">#173730</Color>
+    <Color x:Key="Color.Warning">#F2C14E</Color>
+    <Color x:Key="Color.WarningTint">#372F1B</Color>
+    <Color x:Key="Color.Danger">#F06464</Color>
+    <Color x:Key="Color.DangerTint">#3A2026</Color>
+    <Color x:Key="Color.DangerBorder">#8B4146</Color>
+    <Color x:Key="Color.TextOnDangerTint">#FFA8A8</Color>
+    <Color x:Key="Color.GridLine">#1455D6D0</Color>
+
+    <!-- Core Arcade Brushes -->
+    <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource Color.Canvas}" />
+    <SolidColorBrush x:Key="NavBackgroundBrush" Color="{StaticResource Color.NavBackground}" />
+    <SolidColorBrush x:Key="NavHoverBrush" Color="{StaticResource Color.NavHover}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Color.Surface}" />
+    <SolidColorBrush x:Key="SurfaceAltRowBrush" Color="{StaticResource Color.SurfaceAltRow}" />
+    <SolidColorBrush x:Key="RaisedSurfaceBrush" Color="{StaticResource Color.RaisedSurface}" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource Color.SurfaceHover}" />
+    <SolidColorBrush x:Key="DarkHardwareBrush" Color="{StaticResource Color.DarkHardware}" />
+    <SolidColorBrush x:Key="DarkHardwareHoverBrush" Color="{StaticResource Color.DarkHardwareHover}" />
+    <SolidColorBrush x:Key="DarkHardwarePressedBrush" Color="{StaticResource Color.DarkHardwarePressed}" />
+    <SolidColorBrush x:Key="DarkHardwareBorderBrush" Color="{StaticResource Color.DarkHardwareBorder}" />
+    <SolidColorBrush x:Key="DarkHardwareTextBrush" Color="{StaticResource Color.DarkHardwareText}" />
+    <SolidColorBrush x:Key="DarkHardwareMutedBrush" Color="{StaticResource Color.DarkHardwareMuted}" />
+
+    <SolidColorBrush x:Key="MainTextBrush" Color="{StaticResource Color.MainText}" />
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="{StaticResource Color.SecondaryText}" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource Color.MutedText}" />
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource Color.Border}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource Color.BorderStrong}" />
+
+    <SolidColorBrush x:Key="PrimaryAccentBrush" Color="{StaticResource Color.PrimaryAccent}" />
+    <SolidColorBrush x:Key="PrimaryAccentHoverBrush" Color="{StaticResource Color.PrimaryAccentHover}" />
+    <SolidColorBrush x:Key="PrimaryAccentPressedBrush" Color="{StaticResource Color.PrimaryAccentPressed}" />
+    <SolidColorBrush x:Key="PrimaryAccentTintBrush" Color="{StaticResource Color.PrimaryAccentTint}" />
+    <SolidColorBrush x:Key="TextOnPrimaryAccentBrush" Color="{StaticResource Color.TextOnPrimaryAccent}" />
+
+    <SolidColorBrush x:Key="ActionAccentBrush" Color="{StaticResource Color.ActionAccent}" />
+    <SolidColorBrush x:Key="ActionAccentHoverBrush" Color="{StaticResource Color.ActionAccentHover}" />
+    <SolidColorBrush x:Key="ActionAccentPressedBrush" Color="{StaticResource Color.ActionAccentPressed}" />
+    <SolidColorBrush x:Key="ActionAccentTintBrush" Color="{StaticResource Color.ActionAccentTint}" />
+    <SolidColorBrush x:Key="TextOnActionAccentBrush" Color="{StaticResource Color.TextOnActionAccent}" />
+
+    <SolidColorBrush x:Key="SecondaryAccentBrush" Color="{StaticResource Color.SecondaryAccent}" />
+    <SolidColorBrush x:Key="ReadyBrush" Color="{StaticResource Color.Ready}" />
+    <SolidColorBrush x:Key="ReadyTintBrush" Color="{StaticResource Color.ReadyTint}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource Color.Warning}" />
+    <SolidColorBrush x:Key="WarningTintBrush" Color="{StaticResource Color.WarningTint}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource Color.Danger}" />
+    <SolidColorBrush x:Key="DangerTintBrush" Color="{StaticResource Color.DangerTint}" />
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="{StaticResource Color.DangerBorder}" />
+    <SolidColorBrush x:Key="TextOnDangerTintBrush" Color="{StaticResource Color.TextOnDangerTint}" />
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#141F27" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#475E66" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#65848E" />
+
+    <!-- Category Pad Accent Palette -->
+    <SolidColorBrush x:Key="CategorySwatch0Brush" Color="#55D6D0" />
+    <SolidColorBrush x:Key="CategorySwatch1Brush" Color="#FF925F" />
+    <SolidColorBrush x:Key="CategorySwatch2Brush" Color="#A8D96B" />
+    <SolidColorBrush x:Key="CategorySwatch3Brush" Color="#F2C14E" />
+    <SolidColorBrush x:Key="CategorySwatch4Brush" Color="#F07B8B" />
+    <SolidColorBrush x:Key="CategorySwatch5Brush" Color="#74B9FF" />
+
+    <!-- Subtle Sampler Grid Pattern -->
+    <DrawingBrush x:Key="GridPatternBrush" TileMode="Tile" Viewport="0,0,18,18" ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <GeometryDrawing>
+                <GeometryDrawing.Geometry>
+                    <GeometryGroup>
+                        <LineGeometry StartPoint="0,0" EndPoint="18,0" />
+                        <LineGeometry StartPoint="0,0" EndPoint="0,18" />
+                    </GeometryGroup>
+                </GeometryDrawing.Geometry>
+                <GeometryDrawing.Pen>
+                    <Pen Brush="#1255D6D0" Thickness="0.7" />
+                </GeometryDrawing.Pen>
+            </GeometryDrawing>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!-- Compatible Aliases -->
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource Color.Canvas}" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource Color.NavBackground}" />
+    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Color.MainText}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource Color.MainText}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource Color.SecondaryText}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Color.PrimaryAccent}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource Color.Ready}" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource Color.Danger}" />
+</ResourceDictionary>

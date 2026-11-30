@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Windows.Data;
 using System.Windows.Threading;
 using SoundForge.App.Diagnostics;
+using SoundForge.App.Services;
 using SoundForge.App.ViewModels;
 using SoundForge.Infrastructure.Configuration;
 using SoundForge.Infrastructure.FileStorage;
@@ -73,6 +74,10 @@ public partial class App : Application
             _bindingTraceListener = new BindingTraceListener(_logger);
             PresentationTraceSources.DataBindingSource.Listeners.Add(_bindingTraceListener);
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
+
+            var settingsStore = _host.Services.GetRequiredService<ISettingsStore>();
+            var initialSettings = (await settingsStore.LoadAsync()).Normalize();
+            ThemeManager.ApplyTheme(initialSettings.Theme);
 
             var viewModel = _host.Services.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow(_host.Services.GetRequiredService<ILogger<MainWindow>>()) { DataContext = viewModel };

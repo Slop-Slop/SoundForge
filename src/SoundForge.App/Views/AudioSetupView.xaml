@@ -1,60 +1,53 @@
 <UserControl x:Class="SoundForge.App.Views.AudioSetupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:SoundForge.App.ViewModels"
-             Background="{DynamicResource WindowBackgroundBrush}">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
-        <Style x:Key="SegmentedOptionStyle" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,9" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+        <DataTemplate x:Key="AudioEndpointTemplate">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+        </DataTemplate>
+        <DataTemplate x:Key="PhysicalPlaybackEndpointTemplate">
+            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+        </DataTemplate>
+
+        <!-- Segmented Hardware Output Mode Selector -->
+        <Style x:Key="RoutingModeSegmentedRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource DarkHardwareTextBrush}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="FocusRing" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="8" Padding="1">
-                            <Border x:Name="SegmentFrame"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="7"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                  RecognizesAccessKey="True" />
-                            </Border>
+                        <Border x:Name="SegmentBd"
+                                Background="{DynamicResource DarkHardwareBrush}"
+                                BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                BorderThickness="1,1,1,2"
+                                CornerRadius="3"
+                                Padding="12,8"
+                                Margin="0,0,6,4"
+                                SnapsToDevicePixels="True">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle x:Name="LedSquare"
+                                           Width="8" Height="8"
+                                           RadiusX="1" RadiusY="1"
+                                           Fill="{DynamicResource DarkHardwareMutedBrush}"
+                                           Margin="0,0,8,0"
+                                           VerticalAlignment="Center" />
+                                <ContentPresenter VerticalAlignment="Center"
+                                                  TextElement.Foreground="{DynamicResource DarkHardwareTextBrush}"
+                                                  TextElement.FontSize="12.5"
+                                                  TextElement.FontWeight="SemiBold" />
+                            </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SegmentFrame" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-                                <Setter TargetName="SegmentFrame" Property="BorderBrush" Value="#5C5875" />
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter TargetName="SegmentBd" Property="Background" Value="{DynamicResource DarkHardwareHoverBrush}" />
+                                <Setter TargetName="SegmentBd" Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="SegmentFrame" Property="Background" Value="{StaticResource AccentStrongBrush}" />
-                                <Setter TargetName="SegmentFrame" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="White" />
-                            </Trigger>
-                            <MultiTrigger>
-                                <MultiTrigger.Conditions>
-                                    <Condition Property="IsChecked" Value="True" />
-                                    <Condition Property="IsMouseOver" Value="True" />
-                                </MultiTrigger.Conditions>
-                                <Setter TargetName="SegmentFrame" Property="Background" Value="{StaticResource AccentBrush}" />
-                                <Setter TargetName="SegmentFrame" Property="BorderBrush" Value="#C9B8FF" />
-                                <Setter Property="Foreground" Value="White" />
-                            </MultiTrigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="FocusRing" Property="BorderBrush" Value="{StaticResource TextBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="FocusRing" Property="Opacity" Value="0.45" />
+                                <Setter TargetName="SegmentBd" Property="Background" Value="{DynamicResource ActionAccentBrush}" />
+                                <Setter TargetName="SegmentBd" Property="BorderBrush" Value="{DynamicResource ActionAccentPressedBrush}" />
+                                <Setter TargetName="LedSquare" Property="Fill" Value="{DynamicResource TextOnActionAccentBrush}" />
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource TextOnActionAccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -62,317 +55,637 @@
             </Setter>
         </Style>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="0,0,16,24" MaxWidth="880" HorizontalAlignment="Left">
 
-            <!-- Card 1: Routing Engine Overview -->
-            <Border Margin="0,0,0,18" Padding="20" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,4,0">
+
+            <!-- Signal Command Centre Matrix Header -->
+            <Border Margin="0,0,0,12"
+                    Background="{DynamicResource DarkHardwareBrush}"
+                    BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontSize="18" FontWeight="SemiBold" Text="Virtual Microphone Engine" />
-                            <Border Margin="14,0,0,0" Padding="8,3" CornerRadius="6" VerticalAlignment="Center">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{StaticResource AccentMutedBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsRoutingActive}" Value="True">
-                                                <Setter Property="Background" Value="#224E38" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <TextBlock FontSize="12" FontWeight="SemiBold">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-                                            <Setter Property="Text" Value="Paused" />
+                    <Border Background="{DynamicResource GridPatternBrush}" CornerRadius="3" IsHitTestVisible="False" />
+                    <StackPanel Margin="16,14">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryAccentBrush}"
+                                           Text="SIGNAL COMMAND CENTRE // AUDIO PATH"
+                                           VerticalAlignment="Center" />
+
+                                <Border Margin="10,0,0,0" CornerRadius="3" BorderThickness="1" Padding="8,3" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsRoutingActive}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                                    <Setter Property="Text" Value="● Active" />
+                                                    <Setter Property="Background" Value="{DynamicResource ReadyTintBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ReadyBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Margin="0,6,0,0" Foreground="{StaticResource MutedTextBrush}" Text="{Binding StatusMessage}" TextWrapping="Wrap" />
-                        <TextBlock Margin="0,4,0,0" Foreground="{StaticResource ErrorBrush}" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
-                    </StackPanel>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="7" Height="7" RadiusX="1" RadiusY="1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                            <Rectangle.Style>
+                                                <Style TargetType="Rectangle">
+                                                    <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRoutingActive}" Value="True">
+                                                            <Setter Property="Fill" Value="{DynamicResource ReadyBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Rectangle.Style>
+                                        </Rectangle>
+                                        <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" FontWeight="Bold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Text" Value="ROUTING PAUSED" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRoutingActive}" Value="True">
+                                                            <Setter Property="Text" Value="ROUTING ACTIVE" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource ReadyBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Margin="0,0,10,0" Content="Refresh devices" Command="{Binding RefreshDevicesCommand}" Style="{StaticResource SecondaryButtonStyle}" />
-                        <Button Content="Toggle routing" Command="{Binding ToggleRoutingCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                            <WrapPanel DockPanel.Dock="Right">
+                                <Button Margin="0,0,8,0"
+                                        Command="{Binding RefreshDevicesCommand}"
+                                        Style="{StaticResource DarkButtonStyle}"
+                                        Padding="10,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource Icon.Refresh}"
+                                              Stroke="{DynamicResource DarkHardwareTextBrush}"
+                                              StrokeThickness="1.7"
+                                              StrokeLineJoin="Round"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              Width="11" Height="11" Stretch="Uniform"
+                                              Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Refresh devices" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Content="Toggle routing"
+                                        Command="{Binding ToggleRoutingCommand}"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Padding="12,6" />
+                            </WrapPanel>
+                        </DockPanel>
+
+                        <!-- Visual Signal-Flow Diagram: Capture -> Audio Engine -> Virtual Mic / Physical Speakers -->
+                        <Grid Margin="0,14,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="1.15*" />
+                                <ColumnDefinition Width="26" />
+                                <ColumnDefinition Width="1.25*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Node 01: Physical Microphone -->
+                            <Border Grid.Column="0"
+                                    Background="{DynamicResource DarkHardwarePressedBrush}"
+                                    BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3"
+                                    Padding="11,9">
+                                <StackPanel>
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource PrimaryAccentBrush}" Text="01 // CAPTURE INPUT" />
+                                    <TextBlock Margin="0,3,0,2" FontFamily="{StaticResource Font.Display}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="Physical Microphone" />
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="{Binding CaptureStatus}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource Font.Telemetry}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryAccentBrush}" Text="→" />
+
+                            <!-- Node 02: Mixing Engine -->
+                            <Border Grid.Column="2"
+                                    Background="{DynamicResource DarkHardwarePressedBrush}"
+                                    BorderBrush="{DynamicResource ActionAccentBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="3"
+                                    Padding="11,9">
+                                <StackPanel>
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ActionAccentBrush}" Text="02 // MIX ENGINE" />
+                                    <TextBlock Margin="0,3,0,2" FontFamily="{StaticResource Font.Display}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="SoundForge Audio Engine" />
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10.5" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="48 kHz Float Stereo Bus" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource Font.Telemetry}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ActionAccentBrush}" Text="→" />
+
+                            <!-- Node 03: Split Illuminated Output Nodes -->
+                            <Grid Grid.Column="4">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="6" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Border Grid.Row="0"
+                                        Background="{DynamicResource DarkHardwarePressedBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="3"
+                                        Padding="10,6">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DarkHardwareBorderBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsVirtualOnlyMode}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ActionAccentBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsBothOutputMode}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource ActionAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Font.Display}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="VB-CABLE Virtual Mic" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="10" Foreground="{DynamicResource SecondaryAccentBrush}" Text="{Binding VirtualOutputStatus}" TextTrimming="CharacterEllipsis" MaxWidth="115" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Grid.Row="2"
+                                        Background="{DynamicResource DarkHardwarePressedBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="3"
+                                        Padding="10,6">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DarkHardwareBorderBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPhysicalOnlyMode}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsBothOutputMode}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Font.Display}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="Physical Speakers" />
+                                        <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="10" Foreground="{DynamicResource ReadyBrush}" Text="{Binding PhysicalOutputStatus}" TextTrimming="CharacterEllipsis" MaxWidth="115" />
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Prominent Soundboard Output Mode Bar -->
+                        <Border Background="{DynamicResource DarkHardwarePressedBrush}"
+                                BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="12,10">
+                            <StackPanel>
+                                <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource PrimaryAccentBrush}"
+                                           Text="SOUNDBOARD OUTPUT ROUTING"
+                                           Margin="0,0,0,7" />
+                                <WrapPanel>
+                                    <RadioButton GroupName="SoundboardOutputModeGroup"
+                                                 AutomationProperties.Name="Physical Only"
+                                                 Content="Physical Only"
+                                                 IsChecked="{Binding IsPhysicalOnlyMode, Mode=TwoWay}"
+                                                 Style="{StaticResource RoutingModeSegmentedRadioStyle}" />
+                                    <RadioButton GroupName="SoundboardOutputModeGroup"
+                                                 AutomationProperties.Name="Virtual Microphone Only"
+                                                 Content="Virtual Microphone Only"
+                                                 IsChecked="{Binding IsVirtualOnlyMode, Mode=TwoWay}"
+                                                 Style="{StaticResource RoutingModeSegmentedRadioStyle}" />
+                                    <RadioButton GroupName="SoundboardOutputModeGroup"
+                                                 AutomationProperties.Name="Both"
+                                                 Content="Both (Speakers + Virtual Mic)"
+                                                 IsChecked="{Binding IsBothOutputMode, Mode=TwoWay}"
+                                                 Style="{StaticResource RoutingModeSegmentedRadioStyle}" />
+                                </WrapPanel>
+                                <TextBlock Margin="0,5,0,0"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource DarkHardwareMutedBrush}"
+                                           Text="{Binding SoundboardOutputModeDescription}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Operational Status / Error Readout -->
+                        <TextBlock Margin="2,10,2,0"
+                                   FontFamily="{StaticResource Font.Telemetry}"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource DarkHardwareMutedBrush}"
+                                   Text="{Binding StatusMessage}"
+                                   TextWrapping="Wrap" />
+
+                        <!-- Optional VB-CABLE Missing Notice (does not block physical audio) -->
+                        <Border Margin="0,10,0,0"
+                                Background="{DynamicResource WarningTintBrush}"
+                                BorderBrush="{DynamicResource WarningBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="12,9">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsVirtualCableMissing}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <DockPanel LastChildFill="True">
+                                <WrapPanel DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <Button Margin="0,0,8,0"
+                                            Content="Get VB-CABLE (vb-cable.com)"
+                                            AutomationProperties.Name="Open VB-CABLE website"
+                                            Command="{Binding OpenVbCableWebsiteCommand}"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Padding="10,6" />
+                                    <Button Content="Use Physical Only"
+                                            AutomationProperties.Name="Use Physical Only"
+                                            Command="{Binding UsePhysicalOnlyOutputCommand}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Padding="10,6" />
+                                </WrapPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock FontFamily="{StaticResource Font.Telemetry}"
+                                               FontSize="10.5"
+                                               FontWeight="Bold"
+                                               Foreground="{DynamicResource WarningBrush}"
+                                               Text="OPTIONAL DRIVER MISSING // VB-CABLE REQUIRED FOR VIRTUAL MIC ROUTING" />
+                                    <TextBlock Margin="0,3,0,0"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource MainTextBrush}"
+                                               TextWrapping="Wrap"
+                                               Text="Physical speakers and local soundboard playback remain fully available. Install VB-CABLE (donationware by VB-Audio at https://www.vb-cable.com/) if you want to route audio to Discord, OBS, or Zoom." />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Margin="0,8,0,0"
+                                Background="{DynamicResource DangerTintBrush}"
+                                BorderBrush="{DynamicResource DangerBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="10,7">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock FontSize="12" Foreground="{DynamicResource TextOnDangerTintBrush}" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+                        </Border>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Soundboard Output Routing Selector -->
-            <Border Margin="0,0,0,18" Padding="20" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+            <!-- Patchbay Module 01: Physical Microphone Capture -->
+            <Border Margin="0,0,0,10"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="14,12">
                 <StackPanel>
-                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="Soundboard Output Routing" />
-                    <TextBlock Margin="0,4,0,12" Foreground="{StaticResource MutedTextBrush}" Text="Choose where newly played soundboard clips are routed. Physical microphone passthrough remains active in all modes." TextWrapping="Wrap" />
+                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock Text="STAGE 01 // INPUT CAPTURE" Style="{StaticResource SectionHeadingStyle}" />
+                            <TextBlock Margin="0,2,0,0" FontFamily="{StaticResource Font.Display}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Physical Microphone" />
+                        </StackPanel>
 
-                    <Border Padding="4" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <RadioButton Grid.Column="0"
-                                         GroupName="SoundboardOutputModeGroup"
-                                         AutomationProperties.Name="Physical Only"
-                                         Content="Physical Only"
-                                         IsChecked="{Binding IsPhysicalOnlyMode, Mode=TwoWay}"
-                                         Style="{StaticResource SegmentedOptionStyle}" />
-                            <RadioButton Grid.Column="1" Margin="4,0"
-                                         GroupName="SoundboardOutputModeGroup"
-                                         AutomationProperties.Name="Virtual Microphone Only"
-                                         Content="Virtual Microphone Only"
-                                         IsChecked="{Binding IsVirtualOnlyMode, Mode=TwoWay}"
-                                         Style="{StaticResource SegmentedOptionStyle}" />
-                            <RadioButton Grid.Column="2"
-                                         GroupName="SoundboardOutputModeGroup"
-                                         AutomationProperties.Name="Both"
-                                         Content="Both"
-                                         IsChecked="{Binding IsBothOutputMode, Mode=TwoWay}"
-                                         Style="{StaticResource SegmentedOptionStyle}" />
-                        </Grid>
-                    </Border>
-
-                    <TextBlock Margin="0,10,0,0" FontSize="12" Foreground="{StaticResource AccentBrush}" Text="{Binding SoundboardOutputModeDescription}" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-
-            <!-- Card 2: Physical Microphone Capture -->
-            <Border Margin="0,0,0,18" Padding="20" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
-                <StackPanel>
-                    <DockPanel LastChildFill="True">
-                        <TextBlock FontSize="16" FontWeight="SemiBold" Text="1. Physical Microphone (Capture)" />
-                    </DockPanel>
-                    <TextBlock Margin="0,4,0,14" Foreground="{StaticResource MutedTextBrush}" Text="Select your real physical microphone capturing your voice." />
-
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox Grid.Column="0" AutomationProperties.Name="Physical Microphone Device"
-                                  ItemsSource="{Binding CaptureDevices}"
-                                  SelectedValuePath="Id"
-                                  SelectedValue="{Binding SelectedCaptureEndpointId, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="1" Margin="10,0,0,0" Content="Select mic"
-                                Command="{Binding SelectCaptureDeviceCommand}"
-                                CommandParameter="{Binding SelectedCaptureEndpointId}"
-                                Style="{StaticResource SecondaryButtonStyle}" />
-                    </Grid>
-
-                    <DockPanel Margin="0,0,0,14">
-                        <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="Status: " />
-                        <TextBlock FontWeight="SemiBold" Text="{Binding CaptureStatus}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                        <Border DockPanel.Dock="Right" CornerRadius="3" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource ReadyTintBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ReadyBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CaptureStatus}" Value="No microphone found">
-                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CaptureStatus}" Value="Saved microphone unavailable">
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding CaptureStatus}" Value="Microphone unavailable">
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding CaptureStatus}" Value="Stopped">
-                                            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource RaisedSurfaceBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                            </Border.Style>
+                            <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="{Binding CaptureStatus}" />
+                        </Border>
                     </DockPanel>
 
-                    <!-- Mic controls -->
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  AutomationProperties.Name="Physical Microphone Device"
+                                  ItemsSource="{Binding CaptureDevices}"
+                                  SelectedValuePath="Id"
+                                  SelectedValue="{Binding SelectedCaptureEndpointId, Mode=TwoWay}"
+                                  ItemTemplate="{StaticResource AudioEndpointTemplate}" />
+                        <Button Grid.Column="1"
+                                Margin="8,0,0,0"
+                                Content="Use microphone"
+                                Command="{Binding SelectCaptureDeviceCommand}"
+                                CommandParameter="{Binding SelectedCaptureEndpointId}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,7" />
+                    </Grid>
 
-                        <CheckBox Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center"
+                    <DockPanel LastChildFill="False" Margin="0,0,0,10">
+                        <CheckBox DockPanel.Dock="Left"
+                                  VerticalAlignment="Center"
+                                  Content="Pass microphone audio through to VB-CABLE"
+                                  AutomationProperties.Name="Mic passthrough enabled"
                                   IsChecked="{Binding IsMicPassthroughEnabled, Mode=TwoWay}"
-                                  Content="Mic passthrough enabled" />
+                                  Style="{StaticResource ToggleSwitchCheckBoxStyle}" />
 
-                        <Button Grid.Column="1" Margin="0,0,24,0" Padding="12,6"
-                                Command="{Binding ToggleMicMuteCommand}">
+                        <Button DockPanel.Dock="Right"
+                                Command="{Binding ToggleMicMuteCommand}"
+                                Padding="11,6">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
                                     <Setter Property="Content" Value="Mute mic" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsMicMuted}" Value="True">
-                                            <Setter Property="Content" Value="Unmute mic (MUTED)" />
-                                            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-                                            <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}" />
+                                            <Setter Property="Content" Value="Mic muted (unmute)" />
+                                            <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextOnActionAccentBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
                         </Button>
-
-                        <DockPanel Grid.Column="2" VerticalAlignment="Center">
-                            <TextBlock DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Text="Volume" Foreground="{StaticResource MutedTextBrush}" />
-                            <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Width="36" VerticalAlignment="Center" TextAlignment="Right"
-                                       Text="{Binding MicVolume, StringFormat={}{0:P0}}" Foreground="{StaticResource TextBrush}" />
-                            <Slider VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding MicVolume, Mode=TwoWay}" />
-                        </DockPanel>
-                    </Grid>
-
-                    <!-- Live Mic Level Meter -->
-                    <DockPanel Margin="0,6,0,0">
-                        <TextBlock DockPanel.Dock="Left" Width="90" Foreground="{StaticResource MutedTextBrush}" FontSize="12" Text="Input level" VerticalAlignment="Center" />
-                        <ProgressBar Height="10" Minimum="0" Maximum="100" Value="{Binding LiveMicLevel}"
-                                     Foreground="{StaticResource SuccessBrush}" Background="{StaticResource SurfaceRaisedBrush}"
-                                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" />
                     </DockPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Microphone gain" />
+                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding MicVolume, StringFormat={}{0:P0}}" />
+                            </DockPanel>
+                            <Slider Margin="0,6,0,0" Minimum="0" Maximum="1" Value="{Binding MicVolume, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                            <TextBlock Margin="0,0,0,8" FontFamily="{StaticResource Font.Telemetry}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Text="LIVE CAPTURE LEVEL" />
+                            <ProgressBar Height="10" Minimum="0" Maximum="100" Value="{Binding LiveMicLevel}" Foreground="{DynamicResource ReadyBrush}" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Card 3: Virtual Microphone Output (VB-CABLE) -->
-            <Border Margin="0,0,0,18" Padding="20" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+            <!-- Patchbay Module 02A: Virtual Output (VB-CABLE) -->
+            <Border Margin="0,0,0,10"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="14,12">
                 <StackPanel>
-                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="2. Virtual Microphone Output (VB-CABLE Input)" />
-                    <TextBlock Margin="0,4,0,14" Foreground="{StaticResource MutedTextBrush}" Text="Select 'CABLE Input (VB-Audio Virtual Cable)' so SoundForge streams mixed audio directly to Discord, Zoom, and Meet." />
+                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock Text="STAGE 02A // VIRTUAL COMMUNICATION BUS" Style="{StaticResource SectionHeadingStyle}" />
+                            <TextBlock Margin="0,2,0,0" FontFamily="{StaticResource Font.Display}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Virtual Microphone Output (VB-CABLE)" />
+                        </StackPanel>
 
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox Grid.Column="0" AutomationProperties.Name="Virtual Output Device"
-                                  ItemsSource="{Binding VirtualOutputDevices}"
-                                  SelectedValuePath="Id"
-                                  SelectedValue="{Binding SelectedVirtualOutputEndpointId, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="1" Margin="10,0,0,0" Content="Select virtual output"
-                                Command="{Binding SelectVirtualOutputDeviceCommand}"
-                                CommandParameter="{Binding SelectedVirtualOutputEndpointId}"
-                                Style="{StaticResource SecondaryButtonStyle}" />
-                    </Grid>
-
-                    <DockPanel Margin="0,0,0,14">
-                        <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="Status: " />
-                        <TextBlock FontWeight="SemiBold" Text="{Binding VirtualOutputStatus}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                        <Border DockPanel.Dock="Right" CornerRadius="3" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource ReadyTintBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ReadyBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding VirtualOutputStatus}" Value="No virtual output selected">
-                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding VirtualOutputStatus}" Value="No virtual output found (install VB-CABLE)">
+                                            <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding VirtualOutputStatus}" Value="Saved virtual output unavailable">
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding VirtualOutputStatus}" Value="Virtual output unavailable">
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding VirtualOutputStatus}" Value="Stopped">
-                                            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                            <Setter Property="Background" Value="{DynamicResource RaisedSurfaceBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                            </Border.Style>
+                            <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="{Binding VirtualOutputStatus}" />
+                        </Border>
                     </DockPanel>
 
-                    <!-- Virtual mix controls -->
-                    <DockPanel Margin="0,0,0,10" VerticalAlignment="Center">
-                        <TextBlock DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Text="Soundboard clip gain (Virtual)" Foreground="{StaticResource MutedTextBrush}" />
-                        <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Width="36" VerticalAlignment="Center" TextAlignment="Right"
-                                   Text="{Binding SoundboardToVirtualVolume, StringFormat={}{0:P0}}" Foreground="{StaticResource TextBrush}" />
-                        <Slider VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding SoundboardToVirtualVolume, Mode=TwoWay}" />
-                    </DockPanel>
-
-                    <DockPanel Margin="0,0,0,12" VerticalAlignment="Center">
-                        <TextBlock DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Text="Master Virtual Gain" Foreground="{StaticResource MutedTextBrush}" />
-                        <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Width="36" VerticalAlignment="Center" TextAlignment="Right"
-                                   Text="{Binding MasterVirtualVolume, StringFormat={}{0:P0}}" Foreground="{StaticResource TextBrush}" />
-                        <Slider VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding MasterVirtualVolume, Mode=TwoWay}" />
-                    </DockPanel>
-
-                    <!-- Live Combined Output Level Meter -->
-                    <DockPanel Margin="0,6,0,0">
-                        <TextBlock DockPanel.Dock="Left" Width="90" Foreground="{StaticResource MutedTextBrush}" FontSize="12" Text="Mixed output" VerticalAlignment="Center" />
-                        <ProgressBar Height="10" Minimum="0" Maximum="100" Value="{Binding LiveVirtualOutputLevel}"
-                                     Foreground="{StaticResource AccentBrush}" Background="{StaticResource SurfaceRaisedBrush}"
-                                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" />
-                    </DockPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- Card 4: Physical Soundboard Playback (Speakers/Headphones) -->
-            <Border Margin="0,0,0,18" Padding="20" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
-                <StackPanel>
-                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="3. Local Physical Playback (Headphones / Speakers)" />
-                    <TextBlock Margin="0,4,0,14" Foreground="{StaticResource MutedTextBrush}" Text="Choose the physical endpoint where YOU hear soundboard playback locally. This is completely independent from the virtual microphone." />
-
-                    <Grid Margin="0,0,0,12">
+                    <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ComboBox Grid.Column="0" AutomationProperties.Name="Physical Playback Device"
-                                  ItemsSource="{Binding PhysicalOutputDevices}"
+                        <ComboBox Grid.Column="0"
+                                  AutomationProperties.Name="Virtual Output Device"
+                                  ItemsSource="{Binding VirtualOutputDevices}"
                                   SelectedValuePath="Id"
-                                  SelectedValue="{Binding SelectedPhysicalOutputEndpointId, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="1" Margin="10,0,0,0" Content="Use output"
-                                Command="{Binding SelectPhysicalOutputDeviceCommand}"
-                                CommandParameter="{Binding SelectedPhysicalOutputEndpointId}"
-                                Style="{StaticResource SecondaryButtonStyle}" />
+                                  SelectedValue="{Binding SelectedVirtualOutputEndpointId, Mode=TwoWay}"
+                                  ItemTemplate="{StaticResource AudioEndpointTemplate}" />
+                        <Button Grid.Column="1"
+                                Margin="8,0,0,0"
+                                Content="Use virtual output"
+                                Command="{Binding SelectVirtualOutputDeviceCommand}"
+                                CommandParameter="{Binding SelectedVirtualOutputEndpointId}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,7" />
                     </Grid>
 
-                    <DockPanel>
-                        <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="Status: " />
-                        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Text="{Binding PhysicalOutputStatus}" />
-                    </DockPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Soundboard → Virtual Mic" />
+                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding SoundboardToVirtualVolume, StringFormat={}{0:P0}}" />
+                            </DockPanel>
+                            <Slider Margin="0,6,0,0" Minimum="0" Maximum="1" Value="{Binding SoundboardToVirtualVolume, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MainTextBrush}" Text="Master virtual bus" />
+                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ActionAccentBrush}" Text="{Binding MasterVirtualVolume, StringFormat={}{0:P0}}" />
+                            </DockPanel>
+                            <Slider Margin="0,6,0,0" Minimum="0" Maximum="1" Value="{Binding MasterVirtualVolume, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Margin="0,0,0,6" FontFamily="{StaticResource Font.Telemetry}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Text="LIVE VIRTUAL MIX BUS METER" />
+                    <ProgressBar Height="10" Minimum="0" Maximum="100" Value="{Binding LiveVirtualOutputLevel}" Foreground="{DynamicResource ActionAccentBrush}" />
                 </StackPanel>
             </Border>
 
-            <!-- Card 5: Discord / Meet / Zoom Setup Instructions & Diagnostics -->
-            <Border Padding="20" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+            <!-- Patchbay Module 02B: Local Physical Monitoring -->
+            <Border Margin="0,0,0,10"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="14,12">
                 <StackPanel>
-                    <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Text="★ How to connect to Discord, Zoom, or Google Meet" />
-                    <TextBlock Margin="0,8,0,4" Foreground="{StaticResource TextBrush}" Text="1. In SoundForge above, set Virtual Output to 'CABLE Input (VB-Audio Virtual Cable)'." />
-                    <TextBlock Margin="0,0,0,4" Foreground="{StaticResource TextBrush}" Text="2. In Discord / Meet / Zoom / OBS Settings -> Audio / Voice:" />
-                    <TextBlock Margin="16,0,0,4" Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold" Text="➜ Input Device (Microphone): Select 'CABLE Output (VB-Audio Virtual Cable)'" />
-                    <TextBlock Margin="16,0,0,4" Foreground="{StaticResource MutedTextBrush}" FontSize="12" Text="   (Tip: Check Windows Sound Settings -> Recording -> 'CABLE Output' -> Properties -> Levels is 100%)" />
-                    <TextBlock Margin="16,0,0,4" Foreground="{StaticResource TextBrush}" Text="➜ Output Device (Headphones): Keep your normal physical headphones/speakers" />
-                    <TextBlock Margin="0,0,0,12" Foreground="{StaticResource TextBrush}" Text="3. Now speak or play soundboard clips. Both will mix seamlessly in real-time into your calls!" />
+                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock Text="STAGE 02B // LOCAL MONITOR BUS" Style="{StaticResource SectionHeadingStyle}" />
+                            <TextBlock Margin="0,2,0,0" FontFamily="{StaticResource Font.Display}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="Local Speakers &amp; Headphones" />
+                        </StackPanel>
 
-                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,4,0,10" />
+                        <Border DockPanel.Dock="Right" CornerRadius="3" BorderThickness="1" Padding="8,4" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource ReadyTintBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ReadyBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding PhysicalOutputStatus}" Value="Saved physical output unavailable">
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding PhysicalOutputStatus}" Value="Physical output unavailable">
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding PhysicalOutputStatus}" Value="Not selected">
+                                            <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Text="{Binding PhysicalOutputStatus}" />
+                        </Border>
+                    </DockPanel>
 
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="12" Text="Diagnostics: " />
-                        <TextBlock Margin="8,0,16,0" Foreground="{StaticResource MutedTextBrush}" FontSize="12">
-                            <Run Text="Buffer Overflows: " /><Run FontWeight="SemiBold" Text="{Binding BufferOverflows, Mode=OneWay}" />
-                        </TextBlock>
-                        <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="12">
-                            <Run Text="Buffer Underflows: " /><Run FontWeight="SemiBold" Text="{Binding BufferUnderflows, Mode=OneWay}" />
-                        </TextBlock>
-                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0"
+                                  AutomationProperties.Name="Physical Playback Device"
+                                  ItemsSource="{Binding PhysicalOutputDevices}"
+                                  SelectedValuePath="Id"
+                                  SelectedValue="{Binding SelectedPhysicalOutputEndpointId, Mode=TwoWay}"
+                                  ItemTemplate="{StaticResource PhysicalPlaybackEndpointTemplate}" />
+                        <Button Grid.Column="1"
+                                Margin="8,0,0,0"
+                                Content="Use speakers"
+                                Command="{Binding SelectPhysicalOutputDeviceCommand}"
+                                CommandParameter="{Binding SelectedPhysicalOutputEndpointId}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,7" />
+                    </Grid>
                 </StackPanel>
+            </Border>
+
+            <!-- Connection Steps & Ring Buffer Hardware Telemetry -->
+            <Border Background="{DynamicResource RaisedSurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="14,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.5*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="CONNECT DISCORD / ZOOM / OBS" Style="{StaticResource SectionHeadingStyle}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" LineHeight="19">
+                            <Run FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="1. " /><Run Text="Optional dependency: install VB-CABLE (free donationware from https://www.vb-cable.com/) if you want virtual microphone routing." />
+                            <LineBreak />
+                            <Run FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="2. " /><Run Text="Select your VB-CABLE Input render endpoint under Virtual Microphone Output above." />
+                            <LineBreak />
+                            <Run FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" Text="3. " /><Run Text="In Discord or OBS, choose CABLE Output (VB-Audio Virtual Cable) as your Input / Microphone." />
+                        </TextBlock>
+                        <Button Margin="0,8,0,0"
+                                HorizontalAlignment="Left"
+                                Content="Open vb-cable.com"
+                                AutomationProperties.Name="Get VB-CABLE from official website"
+                                Command="{Binding OpenVbCableWebsiteCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="10,5"
+                                FontSize="11.5" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2"
+                            Background="{DynamicResource DarkHardwareBrush}"
+                            BorderBrush="{DynamicResource DarkHardwareBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            Padding="12,10"
+                            VerticalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock Text="RING BUFFER TELEMETRY" FontFamily="{StaticResource Font.Telemetry}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource PrimaryAccentBrush}" Margin="0,0,0,6" />
+                            <DockPanel LastChildFill="False" Margin="0,0,0,3">
+                                <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Font.Telemetry}" FontSize="11.5" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="Overflows" />
+                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="{Binding BufferOverflows, Mode=OneWay}" />
+                            </DockPanel>
+                            <DockPanel LastChildFill="False" Margin="0,0,0,6">
+                                <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource Font.Telemetry}" FontSize="11.5" Foreground="{DynamicResource DarkHardwareMutedBrush}" Text="Underflows" />
+                                <TextBlock DockPanel.Dock="Right" FontFamily="{StaticResource Font.Telemetry}" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource DarkHardwareTextBrush}" Text="{Binding BufferUnderflows, Mode=OneWay}" />
+                            </DockPanel>
+                            <TextBlock FontFamily="{StaticResource Font.Telemetry}" FontSize="10" Foreground="{DynamicResource SecondaryAccentBrush}" Text="Lock-free 48 kHz float bus" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
 
         </StackPanel>

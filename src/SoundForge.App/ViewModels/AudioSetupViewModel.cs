@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,15 +13,19 @@ namespace SoundForge.App.ViewModels;
 
 public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
 {
+    public const string VbCableWebsiteUrl = "https://www.vb-cable.com/";
+
     private readonly IVirtualAudioRouter _router;
     private readonly IAudioPlaybackEngine _playbackEngine;
     private readonly ISettingsStore _settingsStore;
     private readonly ILogger<AudioSetupViewModel>? _logger;
+    private readonly Action<string> _openExternalUrl;
     private readonly DispatcherTimer _levelTimer;
     private AppSettings _settings = AppSettings.Default;
     private bool _isInitialized;
     private bool _suppressSelectionCallbacks;
 
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
     public AudioSetupViewModel(
         IVirtualAudioRouter router,
         IAudioPlaybackEngine playbackEngine,
@@ -31,6 +36,7 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
         _playbackEngine = playbackEngine ?? throw new ArgumentNullException(nameof(playbackEngine));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _logger = logger;
+        _openExternalUrl = OpenExternalUrlWithShell;
 
         CaptureDevices = new ObservableCollection<AudioDevice>();
         VirtualOutputDevices = new ObservableCollection<AudioDevice>();
@@ -41,6 +47,17 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
             Interval = TimeSpan.FromMilliseconds(50)
         };
         _levelTimer.Tick += OnLevelTimerTick;
+    }
+
+    public AudioSetupViewModel(
+        IVirtualAudioRouter router,
+        IAudioPlaybackEngine playbackEngine,
+        ISettingsStore settingsStore,
+        Action<string> openExternalUrl,
+        ILogger<AudioSetupViewModel>? logger = null)
+        : this(router, playbackEngine, settingsStore, logger)
+    {
+        _openExternalUrl = openExternalUrl ?? throw new ArgumentNullException(nameof(openExternalUrl));
     }
 
     public ObservableCollection<AudioDevice> CaptureDevices { get; }
@@ -134,6 +151,12 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string? _statusMessage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsVirtualCableMissing))]
+    private bool _isVirtualCableDetected = true;
+
+    public bool IsVirtualCableMissing => !IsVirtualCableDetected;
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
@@ -251,7 +274,9 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
             IsRoutingActive = true;
             _levelTimer.Start();
             _isInitialized = true;
-            StatusMessage = "Virtual microphone audio engine is running.";
+            StatusMessage = IsVirtualCableDetected
+                ? "Virtual microphone audio engine is running."
+                : "Physical audio is ready. Optional VB-CABLE driver is not installed — virtual microphone routing requires VB-CABLE.";
         }
         catch (Exception ex)
         {
@@ -284,6 +309,7 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
 
                 VirtualOutputDevices.Clear();
                 foreach (var dev in playbackAudioDevices) VirtualOutputDevices.Add(dev);
+                IsVirtualCableDetected = playbackAudioDevices.Any(IsVbCableEndpoint);
                 SelectedVirtualOutputEndpointId = retainedVirtual is not null && VirtualOutputDevices.Any(d => d.Id == retainedVirtual)
                     ? retainedVirtual
                     : null;
@@ -371,6 +397,36 @@ public sealed partial class AudioSetupViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     public void SetSoundboardOutputMode(SoundboardOutputMode mode) => SoundboardOutputMode = mode;
+
+    [RelayCommand]
+    public void UsePhysicalOnlyOutput()
+    {
+        SoundboardOutputMode = SoundboardOutputMode.PhysicalOnly;
+        StatusMessage = "Switched soundboard output to Physical Only (local speakers/headphones).";
+        ErrorMessage = null;
+    }
+
+    [RelayCommand]
+    public void OpenVbCableWebsite()
+    {
+        try
+        {
+            _openExternalUrl(VbCableWebsiteUrl);
+            StatusMessage = $"Opened official VB-CABLE page ({VbCableWebsiteUrl}).";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not open {VbCableWebsiteUrl}: {ex.Message}";
+        }
+    }
+
+    private static bool IsVbCableEndpoint(AudioDevice device) =>
+        device.IsActive &&
+        (device.Name.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase) ||
+         device.Name.Contains("VB-Audio", StringComparison.OrdinalIgnoreCase));
+
+    private static void OpenExternalUrlWithShell(string url) =>
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
     [RelayCommand]
     public void ToggleRouting()

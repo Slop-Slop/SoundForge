@@ -26,4 +26,12 @@ public sealed class AppSettingsTests
         var normalized = settings.Normalize();
         Assert.Equal(SoundboardOutputMode.Both, normalized.OutputMode);
     }
+
+    [Fact]
+    public void NormalizeDefaultsThemeToDarkAndPreservesValidThemes()
+    {
+        Assert.Equal(AppTheme.Dark, AppSettings.Default.Theme);
+        Assert.Equal(AppTheme.Dark, (AppSettings.Default with { Theme = (AppTheme)999 }).Normalize().Theme);
+        Assert.Equal(AppTheme.Light, (AppSettings.Default with { Theme = AppTheme.Light }).Normalize().Theme);
+    }
 }

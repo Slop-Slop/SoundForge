@@ -389,6 +389,35 @@ public sealed class AudioSetupViewModelTests
         Assert.NotNull(viewModel);
     }
 
+    [Fact]
+    public async Task MissingVbCableSetsMissingFlagKeepsPhysicalReadyAndExposesWebsiteAndPhysicalModeActions()
+    {
+        var fakeRouter = new FakeVirtualRouter
+        {
+            CaptureDevices = [new("mic-1", "Physical Mic", true, AudioDeviceFlow.Capture)],
+            PlaybackDevices = [new("spk-1", "Speakers (Realtek Audio)", true, AudioDeviceFlow.Render)]
+        };
+        var fakeEngine = new FakeAudioEngine();
+        var store = new InMemorySettingsStore(AppSettings.Default);
+        string? openedUrl = null;
+        using var viewModel = new AudioSetupViewModel(fakeRouter, fakeEngine, store, url => openedUrl = url);
+
+        await viewModel.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(viewModel.IsVirtualCableDetected);
+        Assert.True(viewModel.IsVirtualCableMissing);
+        Assert.Null(viewModel.SelectedVirtualOutputEndpointId);
+        Assert.Equal("No virtual output found (install VB-CABLE)", viewModel.VirtualOutputStatus);
+        Assert.Equal("Ready", viewModel.PhysicalOutputStatus);
+
+        viewModel.OpenVbCableWebsiteCommand.Execute(null);
+        Assert.Equal(AudioSetupViewModel.VbCableWebsiteUrl, openedUrl);
+
+        viewModel.UsePhysicalOnlyOutputCommand.Execute(null);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, viewModel.SoundboardOutputMode);
+        Assert.Equal(SoundboardOutputMode.PhysicalOnly, fakeEngine.OutputMode);
+    }
+
     private sealed class FakeCaptureDeviceService : IWasapiCaptureDeviceService
     {
         public Task<IReadOnlyList<AudioDevice>> ListCaptureDevicesAsync(CancellationToken ct = default) =>

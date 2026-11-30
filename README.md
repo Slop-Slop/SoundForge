@@ -4,19 +4,20 @@ SoundForge is an offline-first native Windows 10/11 desktop soundboard with VB-C
 
 ## Download & Install (Windows x64)
 
-Download the latest standalone Windows installer from GitHub Releases (no `.NET SDK` or terminal setup required):
+Download the latest standalone single-EXE Windows installer from GitHub Releases (self-contained `.NET` runtime — no `.NET Desktop Runtime` or SDK installation required):
 
-**➡️ [Download SoundForge 1.1.0 for Windows x64](https://github.com/Slop-Slop/SoundForge/releases/latest)**
+**➡️ [Download SoundForge 1.2.0 for Windows x64](https://github.com/Slop-Slop/SoundForge/releases/latest)**
 
-1. **Download the Windows x64 installer** (`SoundForge-Setup-1.1.0-win-x64.exe`) from the [Latest Release](https://github.com/Slop-Slop/SoundForge/releases/latest) page.
-2. **Run the installer** (per-user install to `%LocalAppData%\Programs\SoundForge\` — no administrator privileges required, and upgrades over earlier versions preserve your library and settings).
+1. **Download the Windows x64 installer** (`SoundForge-Setup-1.2.0-win-x64.exe`) from the [Latest Release](https://github.com/Slop-Slop/SoundForge/releases/latest) page.
+2. **Run the installer** (per-user install to `%LocalAppData%\Programs\SoundForge\` — no administrator privileges required, and upgrades over `1.0.0` / `1.1.0` clean old runtime DLLs while preserving your library and settings).
 3. **Launch SoundForge** from the **Desktop** or **Start Menu** shortcut.
-4. **Configure your physical microphone and output devices** in **Audio Setup**.
+4. **Configure your physical microphone and output devices** in **Audio Setup**, or toggle between **Arcade After Hours (Dark Mode)** and **Arcade Day Shift (Light Mode)** in the header or **Settings**.
 
 > **Local-first storage:** Your imported sounds, SQLite database, settings, and logs stay strictly on your PC under `%LocalAppData%\SoundForge\` and are preserved across upgrades and uninstalls.
 
 ## Features
 
+- **Retro Arcade Audio Console UI & Dual-Theme System:** Numbered backlit Soundboard pads with category swatches, hardware Audio Library effects rack, Audio Setup signal-flow console, and instant live switching + persistence between **Dark Mode (*Arcade After Hours*)** and **Light Mode (*Arcade Day Shift*)**.
 - **Soundboard with Simultaneous Playback:** Trigger multiple sound effects at once via a shared 48 kHz stereo float WASAPI engine with per-instance Pause, Resume, Stop, volume sliders, and **Stop all**.
 - **Flexible Audio Routing Modes:** Switch between **Physical Only** (speakers/headphones), **Virtual Microphone Only** (stream into calls quietly), and **Both** (synchronized dual playback with independent physical and virtual cursors).
 - **Physical Microphone Passthrough (VB-CABLE):** Lock-free ring-buffer capture normalizes WASAPI microphone streams (including 24-bit and float `WaveFormatExtensible`) and mixes your voice seamlessly with soundboard clips, with independent mute and gain controls.
@@ -71,7 +72,7 @@ dotnet run --project .\src\SoundForge.App\SoundForge.App.csproj
 To package a self-contained Release build and installer:
 
 ```powershell
-dotnet publish .\src\SoundForge.App\SoundForge.App.csproj -c Release -r win-x64 --self-contained true -o .\artifacts\publish\win-x64
+dotnet publish .\src\SoundForge.App\SoundForge.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugSymbols=false -p:DebugType=none -p:PublishTrimmed=false -p:PublishAot=false -o .\artifacts\publish\win-x64
 & "$env:LocalAppData\Programs\Inno Setup 6\ISCC.exe" .\installer\SoundForge.iss
 ```
 
